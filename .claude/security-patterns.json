@@ -1,0 +1,291 @@
+{
+  "patterns": [
+    {
+      "rule_name": "entornosec_anthropic_api_key",
+      "regex": "\\bsk-ant-(?:api|admin)\\d{2}-[A-Za-z0-9_\\-]{20,}",
+      "exclude_paths": [
+        "**/.env",
+        "**/.env.local",
+        "**/.env.*.local"
+      ],
+      "reminder": "Entorno Sec: Clave de API de Anthropic. No escribas secretos en el código: usa una variable de entorno y deja un ejemplo en .env.example. Revócala en la consola de Anthropic, crea otra y guárdala en una variable de entorno o gestor de secretos."
+    },
+    {
+      "rule_name": "entornosec_openai_api_key",
+      "regex": "\\bsk-(?!ant-)(?:proj|svcacct|admin)-[A-Za-z0-9_\\-]{40,}|\\bsk-[A-Za-z0-9]{20}T3BlbkFJ[A-Za-z0-9]{20}\\b",
+      "exclude_paths": [
+        "**/.env",
+        "**/.env.local",
+        "**/.env.*.local"
+      ],
+      "reminder": "Entorno Sec: Clave de API de OpenAI. No escribas secretos en el código: usa una variable de entorno y deja un ejemplo en .env.example. Revócala en el panel de OpenAI, crea otra y configura un límite de gasto."
+    },
+    {
+      "rule_name": "entornosec_google_api_key",
+      "regex": "\\bAIza[0-9A-Za-z_\\-]{35}\\b",
+      "exclude_paths": [
+        "**/.env",
+        "**/.env.local",
+        "**/.env.*.local"
+      ],
+      "reminder": "Entorno Sec: Clave de API de Google (Maps, Gemini, Firebase…). No escribas secretos en el código: usa una variable de entorno y deja un ejemplo en .env.example. Restringe la clave por API y por dominio en Google Cloud Console; si no es de Firebase web, rótala."
+    },
+    {
+      "rule_name": "entornosec_huggingface_token",
+      "regex": "\\bhf_[A-Za-z0-9]{34,}\\b",
+      "exclude_paths": [
+        "**/.env",
+        "**/.env.local",
+        "**/.env.*.local"
+      ],
+      "reminder": "Entorno Sec: Token de Hugging Face. No escribas secretos en el código: usa una variable de entorno y deja un ejemplo en .env.example. Revócalo en la configuración de Hugging Face y usa una variable de entorno."
+    },
+    {
+      "rule_name": "entornosec_groq_api_key",
+      "regex": "\\bgsk_[A-Za-z0-9]{40,}\\b",
+      "exclude_paths": [
+        "**/.env",
+        "**/.env.local",
+        "**/.env.*.local"
+      ],
+      "reminder": "Entorno Sec: Clave de API de Groq. No escribas secretos en el código: usa una variable de entorno y deja un ejemplo en .env.example. Revócala en la consola del proveedor y usa una variable de entorno."
+    },
+    {
+      "rule_name": "entornosec_xai_api_key",
+      "regex": "\\bxai-[A-Za-z0-9]{60,}\\b",
+      "exclude_paths": [
+        "**/.env",
+        "**/.env.local",
+        "**/.env.*.local"
+      ],
+      "reminder": "Entorno Sec: Clave de API de xAI. No escribas secretos en el código: usa una variable de entorno y deja un ejemplo en .env.example. Revócala en la consola del proveedor y usa una variable de entorno."
+    },
+    {
+      "rule_name": "entornosec_replicate_token",
+      "regex": "\\br8_[A-Za-z0-9]{37}\\b",
+      "exclude_paths": [
+        "**/.env",
+        "**/.env.local",
+        "**/.env.*.local"
+      ],
+      "reminder": "Entorno Sec: Token de Replicate. No escribas secretos en el código: usa una variable de entorno y deja un ejemplo en .env.example. Revócalo y usa una variable de entorno."
+    },
+    {
+      "rule_name": "entornosec_aws_access_key_id",
+      "regex": "\\b(?:AKIA|ASIA)[0-9A-Z]{16}\\b",
+      "exclude_paths": [
+        "**/.env",
+        "**/.env.local",
+        "**/.env.*.local"
+      ],
+      "reminder": "Entorno Sec: Clave de acceso de AWS. No escribas secretos en el código: usa una variable de entorno y deja un ejemplo en .env.example. Desactívala en IAM, revisa CloudTrail y usa roles o un gestor de secretos."
+    },
+    {
+      "rule_name": "entornosec_aws_secret_access_key",
+      "regex": "(?i)aws_?secret_?access_?key[\"']?\\s*[:=]\\s*[\"']?([A-Za-z0-9/+=]{40})",
+      "exclude_paths": [
+        "**/.env",
+        "**/.env.local",
+        "**/.env.*.local"
+      ],
+      "reminder": "Entorno Sec: Clave secreta de AWS. No escribas secretos en el código: usa una variable de entorno y deja un ejemplo en .env.example. Desactívala en IAM y rota las credenciales."
+    },
+    {
+      "rule_name": "entornosec_azure_storage_connection",
+      "regex": "DefaultEndpointsProtocol=https?;AccountName=[^;\\s]+;AccountKey=([A-Za-z0-9+/=]{40,})",
+      "exclude_paths": [
+        "**/.env",
+        "**/.env.local",
+        "**/.env.*.local"
+      ],
+      "reminder": "Entorno Sec: Cadena de conexión de Azure Storage con clave. No escribas secretos en el código: usa una variable de entorno y deja un ejemplo en .env.example. Rota la clave de la cuenta de almacenamiento y usa Managed Identity o Key Vault."
+    },
+    {
+      "rule_name": "entornosec_gcp_service_account",
+      "regex": "\"type\"\\s*:\\s*\"service_account\"",
+      "exclude_paths": [
+        "**/.env",
+        "**/.env.local",
+        "**/.env.*.local"
+      ],
+      "reminder": "Entorno Sec: JSON de service account de Google Cloud. No escribas secretos en el código: usa una variable de entorno y deja un ejemplo en .env.example. Elimina la clave en IAM de Google Cloud y no subas nunca el JSON al repositorio."
+    },
+    {
+      "rule_name": "entornosec_github_token",
+      "regex": "\\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36}\\b|\\bgithub_pat_[A-Za-z0-9_]{60,}\\b",
+      "exclude_paths": [
+        "**/.env",
+        "**/.env.local",
+        "**/.env.*.local"
+      ],
+      "reminder": "Entorno Sec: Token de GitHub. No escribas secretos en el código: usa una variable de entorno y deja un ejemplo en .env.example. Revócalo en GitHub (Settings → Developer settings) y crea uno fine-grained con permisos mínimos."
+    },
+    {
+      "rule_name": "entornosec_gitlab_token",
+      "regex": "\\bglpat-[A-Za-z0-9_\\-]{20,}\\b",
+      "exclude_paths": [
+        "**/.env",
+        "**/.env.local",
+        "**/.env.*.local"
+      ],
+      "reminder": "Entorno Sec: Token personal de GitLab. No escribas secretos en el código: usa una variable de entorno y deja un ejemplo en .env.example. Revócalo en GitLab y crea otro con permisos mínimos."
+    },
+    {
+      "rule_name": "entornosec_npm_token",
+      "regex": "\\bnpm_[A-Za-z0-9]{36}\\b",
+      "exclude_paths": [
+        "**/.env",
+        "**/.env.local",
+        "**/.env.*.local"
+      ],
+      "reminder": "Entorno Sec: Token de npm. No escribas secretos en el código: usa una variable de entorno y deja un ejemplo en .env.example. Revócalo en npmjs.com y activa 2FA para publicar."
+    },
+    {
+      "rule_name": "entornosec_pypi_token",
+      "regex": "\\bpypi-AgEIcHlwaS5vcmc[A-Za-z0-9_\\-]{50,}",
+      "exclude_paths": [
+        "**/.env",
+        "**/.env.local",
+        "**/.env.*.local"
+      ],
+      "reminder": "Entorno Sec: Token de PyPI. No escribas secretos en el código: usa una variable de entorno y deja un ejemplo en .env.example. Revócalo en PyPI y usa Trusted Publishing."
+    },
+    {
+      "rule_name": "entornosec_nuget_api_key",
+      "regex": "\\boy2[a-z0-9]{43}\\b",
+      "exclude_paths": [
+        "**/.env",
+        "**/.env.local",
+        "**/.env.*.local"
+      ],
+      "reminder": "Entorno Sec: Clave de API de NuGet. No escribas secretos en el código: usa una variable de entorno y deja un ejemplo en .env.example. Revócala en nuget.org."
+    },
+    {
+      "rule_name": "entornosec_slack_token",
+      "regex": "\\bxox[baprs]-[A-Za-z0-9\\-]{10,}",
+      "exclude_paths": [
+        "**/.env",
+        "**/.env.local",
+        "**/.env.*.local"
+      ],
+      "reminder": "Entorno Sec: Token de Slack. No escribas secretos en el código: usa una variable de entorno y deja un ejemplo en .env.example. Revócalo en la configuración de la app de Slack."
+    },
+    {
+      "rule_name": "entornosec_slack_webhook",
+      "regex": "https://hooks\\.slack\\.com/services/T[A-Z0-9]+/B[A-Z0-9]+/[A-Za-z0-9]+",
+      "exclude_paths": [
+        "**/.env",
+        "**/.env.local",
+        "**/.env.*.local"
+      ],
+      "reminder": "Entorno Sec: Webhook de Slack. No escribas secretos en el código: usa una variable de entorno y deja un ejemplo en .env.example. Regenera el webhook y guárdalo como secreto."
+    },
+    {
+      "rule_name": "entornosec_stripe_live_key",
+      "regex": "\\b(?:sk|rk)_live_[A-Za-z0-9]{24,}\\b",
+      "exclude_paths": [
+        "**/.env",
+        "**/.env.local",
+        "**/.env.*.local"
+      ],
+      "reminder": "Entorno Sec: Clave secreta de Stripe (producción). No escribas secretos en el código: usa una variable de entorno y deja un ejemplo en .env.example. Rótala en el panel de Stripe y úsala solo en el servidor."
+    },
+    {
+      "rule_name": "entornosec_twilio_api_key",
+      "regex": "\\bSK[0-9a-f]{32}\\b",
+      "exclude_paths": [
+        "**/.env",
+        "**/.env.local",
+        "**/.env.*.local"
+      ],
+      "reminder": "Entorno Sec: Clave de API de Twilio. No escribas secretos en el código: usa una variable de entorno y deja un ejemplo en .env.example. Revócala en la consola de Twilio y configura alertas de gasto."
+    },
+    {
+      "rule_name": "entornosec_sendgrid_api_key",
+      "regex": "\\bSG\\.[A-Za-z0-9_\\-]{22}\\.[A-Za-z0-9_\\-]{43}\\b",
+      "exclude_paths": [
+        "**/.env",
+        "**/.env.local",
+        "**/.env.*.local"
+      ],
+      "reminder": "Entorno Sec: Clave de API de SendGrid. No escribas secretos en el código: usa una variable de entorno y deja un ejemplo en .env.example. Revócala y usa una variable de entorno."
+    },
+    {
+      "rule_name": "entornosec_resend_api_key",
+      "regex": "\\bre_[A-Za-z0-9]{8,}_[A-Za-z0-9]{16,}\\b",
+      "exclude_paths": [
+        "**/.env",
+        "**/.env.local",
+        "**/.env.*.local"
+      ],
+      "reminder": "Entorno Sec: Clave de API de Resend. No escribas secretos en el código: usa una variable de entorno y deja un ejemplo en .env.example. Revócala en el panel de Resend y usa una variable de entorno."
+    },
+    {
+      "rule_name": "entornosec_mailgun_api_key",
+      "regex": "\\bkey-[0-9a-f]{32}\\b",
+      "exclude_paths": [
+        "**/.env",
+        "**/.env.local",
+        "**/.env.*.local"
+      ],
+      "reminder": "Entorno Sec: Clave de API de Mailgun. No escribas secretos en el código: usa una variable de entorno y deja un ejemplo en .env.example. Rótala y usa una variable de entorno."
+    },
+    {
+      "rule_name": "entornosec_telegram_bot_token",
+      "regex": "\\b\\d{8,10}:AA[A-Za-z0-9_\\-]{33}\\b",
+      "exclude_paths": [
+        "**/.env",
+        "**/.env.local",
+        "**/.env.*.local"
+      ],
+      "reminder": "Entorno Sec: Token de bot de Telegram. No escribas secretos en el código: usa una variable de entorno y deja un ejemplo en .env.example. Revócalo con @BotFather."
+    },
+    {
+      "rule_name": "entornosec_discord_webhook",
+      "regex": "https://(?:canary\\.|ptb\\.)?discord(?:app)?\\.com/api/webhooks/\\d+/[A-Za-z0-9_\\-]+",
+      "exclude_paths": [
+        "**/.env",
+        "**/.env.local",
+        "**/.env.*.local"
+      ],
+      "reminder": "Entorno Sec: Webhook de Discord. No escribas secretos en el código: usa una variable de entorno y deja un ejemplo en .env.example. Bórralo en Discord y crea otro como secreto."
+    },
+    {
+      "rule_name": "entornosec_private_key_block",
+      "regex": "-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY(?: BLOCK)?-----",
+      "exclude_paths": [
+        "**/.env",
+        "**/.env.local",
+        "**/.env.*.local"
+      ],
+      "reminder": "Entorno Sec: Clave privada. No escribas secretos en el código: usa una variable de entorno y deja un ejemplo en .env.example. Genera un par nuevo, revoca el anterior y elimina el archivo del repositorio y del historial."
+    },
+    {
+      "rule_name": "entornosec_database_url_credentials",
+      "regex": "\\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\\+srv)?|redis|rediss|amqps?|mssql)://[^\\s:/@'\"]+:([^\\s@'\"]{3,})@[^\\s'\"]+",
+      "exclude_paths": [
+        "**/.env",
+        "**/.env.local",
+        "**/.env.*.local"
+      ],
+      "reminder": "Entorno Sec: URL de base de datos con contraseña. No escribas secretos en el código: usa una variable de entorno y deja un ejemplo en .env.example. Cambia la contraseña de la base de datos y lee la URL desde una variable de entorno."
+    },
+    {
+      "rule_name": "entornosec_public_env_secret",
+      "regex": "\\b(?:VITE|REACT_APP|NEXT_PUBLIC|EXPO_PUBLIC|NUXT_PUBLIC|VUE_APP)_[A-Z0-9_]*(?:SECRET|PRIVATE|SERVICE_ROLE|PASSWORD|TOKEN|API_?KEY)[A-Z0-9_]*\\s*=\\s*\\S{8,}",
+      "paths": [
+        "**/.env*"
+      ],
+      "reminder": "Entorno Sec: una variable pública del frontend con valor real acaba en el JavaScript que descarga cualquiera. Mueve la llamada a un backend (patrón BFF)."
+    },
+    {
+      "rule_name": "entornosec_dockerfile_secret",
+      "regex": "(?im)^\\s*(?:ENV|ARG)\\s+\\w*(?:SECRET|TOKEN|PASSWORD|API_?KEY|PRIVATE_KEY|ACCESS_KEY)\\w*\\s*[= ]\\s*[^\\s$]",
+      "paths": [
+        "**/Dockerfile*",
+        "**/*.Dockerfile"
+      ],
+      "reminder": "Entorno Sec: los valores de ENV/ARG quedan en las capas de la imagen. Usa RUN --mount=type=secret."
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+repos:
+  # Entorno Sec: bloquea commits con secretos. Actualiza la versión con `pre-commit autoupdate`.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.28.0
+    hooks:
+      - id: gitleaks

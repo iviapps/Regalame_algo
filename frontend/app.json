@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "Make A Wish",
+    "slug": "make-a-wish",
+    "version": "0.1.0",
+    "scheme": "makeawish",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.makeawish"
+    },
+    "android": {
+      "package": "app.makeawish",
+      "adaptiveIcon": {
+        "backgroundColor": "#FFF5F5",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "single",
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png",
+      "name": "Make A Wish",
+      "shortName": "Make A Wish",
+      "themeColor": "#C2185B",
+      "backgroundColor": "#FFF8F6"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-secure-store",
+      "expo-image",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Make A Wish necesita acceso a tus fotos para añadir imágenes a tus deseos.",
+          "cameraPermission": "Make A Wish necesita la cámara para hacer fotos de tus deseos."
+        }
+      ]
+    ]
+  }
+}

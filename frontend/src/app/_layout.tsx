@@ -1,0 +1,84 @@
+import { useState } from 'react';
+import { Stack } from 'expo-router';
+import { View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AuthProvider, useAuth } from '@/lib/auth';
+import { ApiError } from '@/lib/api';
+import { Loading } from '@/components/ui';
+import { CoachMarks } from '@/components/CoachMarks';
+import { colors } from '@/theme';
+
+export default function RootLayout() {
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            staleTime: 30_000,
+            // No reintentamos errores del cliente (404, 403…): solo fallos de red/servidor.
+            retry: (count, error) => count < 2 && !(error instanceof ApiError && error.status >= 400 && error.status < 500),
+          },
+        },
+      }),
+  );
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <StatusBar style="dark" />
+        <RootNavigator />
+      </AuthProvider>
+    </QueryClientProvider>
+  );
+}
+
+function RootNavigator() {
+  const { user, loading } = useAuth();
+  if (loading) return <Loading />;
+
+  const signedIn = !!user;
+  const needsWelcome = signedIn && !user.onboardingCompleted;
+
+  // Recorrido con indicaciones: solo cuando ya pasó la bienvenida y aún no lo ha visto.
+  const showTour = signedIn && !needsWelcome && user.tourCompleted === false;
+
+  return (
+    <View style={{ flex: 1 }}>
+      <Stack
+        screenOptions={{
+          headerTintColor: colors.primary,
+          headerTitleStyle: { color: colors.text, fontWeight: '700' },
+          headerStyle: { backgroundColor: colors.bg },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: colors.bg },
+          headerBackButtonDisplayMode: 'minimal',
+        }}
+      >
+        <Stack.Protected guard={!signedIn}>
+          <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+        </Stack.Protected>
+
+        {/* Primera vez: "¿Ya conoces Make A Wish?" → tutorial o directo a la app. */}
+        <Stack.Protected guard={needsWelcome}>
+          <Stack.Screen name="welcome" options={{ headerShown: false }} />
+        </Stack.Protected>
+
+        <Stack.Protected guard={signedIn && !needsWelcome}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="wish/[id]" options={{ title: '' }} />
+          <Stack.Screen name="wish/form" options={{ title: 'Deseo', presentation: 'modal' }} />
+          <Stack.Screen name="list/[id]" options={{ title: '' }} />
+          <Stack.Screen name="list/form" options={{ title: 'Lista', presentation: 'modal' }} />
+          <Stack.Screen name="user/[username]" options={{ title: '' }} />
+          <Stack.Screen name="friends" options={{ title: 'Amigos' }} />
+          <Stack.Screen name="favorites" options={{ title: 'Favoritos' }} />
+          <Stack.Screen name="circles" options={{ title: 'Círculos' }} />
+          <Stack.Screen name="circle/[id]" options={{ title: 'Círculo' }} />
+          <Stack.Screen name="list/access/[id]" options={{ title: 'Quién ve la lista' }} />
+        </Stack.Protected>
+      </Stack>
+      {showTour ? <CoachMarks /> : null}
+    </View>
+  );
+}
