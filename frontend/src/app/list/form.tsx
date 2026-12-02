@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -26,14 +26,16 @@ export default function ListFormScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (!existing) return;
+  // Al llegar la lista a editar, se copia una vez al formulario (ajuste de estado durante el render).
+  const [loadedId, setLoadedId] = useState<string | null>(null);
+  if (existing && loadedId !== existing.id) {
+    setLoadedId(existing.id);
     setTitle(existing.title);
     setDescription(existing.description ?? '');
     setOccasion(existing.occasion ?? '');
     setEventDate(existing.eventDate ?? '');
     setVisibility(existing.visibility);
-  }, [existing]);
+  }
 
   if (editing && isPending) return <Loading />;
 

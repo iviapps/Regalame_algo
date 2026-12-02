@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -48,10 +48,13 @@ export default function WishFormScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (!existing) return;
+  // Al llegar el deseo a editar, se copia una vez al formulario (ajuste de estado durante el render,
+  // el patrón que recomienda React en lugar de un efecto).
+  const [loadedId, setLoadedId] = useState<string | null>(null);
+  if (existing && loadedId !== existing.id) {
+    setLoadedId(existing.id);
     setTitle(existing.title);
-    setPrice(existing.price?.toString() ?? '');
+    setPrice(existing.price?.toString().replace('.', ',') ?? '');
     setPriority(existing.priority);
     setStatus(existing.status);
     setDescription(existing.description ?? '');
@@ -60,7 +63,7 @@ export default function WishFormScreen() {
     setLinks(existing.links.map((l) => ({ url: l.url, price: l.price?.toString() ?? '' })));
     setListIds(existing.listIds);
     setImages(existing.images);
-  }, [existing]);
+  }
 
   if (editing && loadingWish) return <Loading />;
 
@@ -77,26 +80,37 @@ export default function WishFormScreen() {
     setPending((p) => [...p, ...result.assets.slice(0, free).map((a) => ({ uri: a.uri, mimeType: a.mimeType, fileName: a.fileName, file: a.file }))]);
   };
 
+  /** Añade el enlace a la lista de tiendas (en el primer hueco libre) si aún no está. */
+  const addLink = (url: string, linkPrice: string) => {
+    setLinks((ls) => {
+      if (ls.some((l) => l.url.trim() === url)) return ls;
+      const empty = ls.findIndex((l) => !l.url.trim());
+      if (empty >= 0) return ls.map((l, i) => (i === empty ? { url, price: linkPrice } : l));
+      return [...ls, { url, price: linkPrice }];
+    });
+  };
+
   const importFromLink = async () => {
+    const url = importUrl.trim();
     setImporting(true);
     setImportError(null);
     try {
-      const preview = await api.wishes.linkPreview(importUrl.trim());
+      const preview = await api.wishes.linkPreview(url);
       // No pisamos lo que ya has escrito: solo rellenamos los huecos.
       if (!title.trim() && preview.title) setTitle(preview.title);
       if (!price.trim() && preview.price != null) setPrice(String(preview.price).replace('.', ','));
-      if (!links.some((l) => l.url.trim() === preview.url)) {
-        const price = preview.price != null ? String(preview.price).replace('.', ',') : '';
-        setLinks((ls) => {
-          const empty = ls.findIndex((l) => !l.url.trim());
-          if (empty >= 0) return ls.map((l, i) => (i === empty ? { url: preview.url, price } : l));
-          return [...ls, { url: preview.url, price }];
-        });
-      }
+      addLink(preview.url, preview.price != null ? String(preview.price).replace('.', ',') : '');
       setSuggestedImage(preview.imageUrl);
       setImportedFrom(preview.store ?? preview.url);
     } catch (e) {
-      setImportError((e as Error).message);
+      // Muchas tiendas grandes (Amazon, El Corte Inglés…) no dejan leer sus páginas desde un servidor.
+      // El enlace sigue siendo útil: lo guardamos y el resto se rellena a mano.
+      if (/^https?:\/\/\S+\.\S+/i.test(url)) {
+        addLink(url, '');
+        setImportError(`${(e as Error).message} Hemos añadido el enlace; completa el título y el precio a mano.`);
+      } else {
+        setImportError((e as Error).message);
+      }
     } finally {
       setImporting(false);
     }
