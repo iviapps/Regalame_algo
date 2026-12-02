@@ -12,8 +12,8 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
     {
-        var connectionString = config.GetConnectionString("Default")
-            ?? throw new InvalidOperationException("Falta ConnectionStrings:Default (variable ConnectionStrings__Default).");
+        var connectionString = PostgresConnectionString.Normalize(config.GetConnectionString("Default")
+            ?? throw new InvalidOperationException("Falta ConnectionStrings:Default (variable ConnectionStrings__Default)."));
 
         services.AddDbContext<AppDbContext>(o => o.UseNpgsql(connectionString));
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());

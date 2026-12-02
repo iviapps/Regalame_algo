@@ -50,6 +50,10 @@ dotnet test
 
 Nueva migración: `dotnet ef migrations add <Nombre> -p src/MakeAWish.Infrastructure -s src/MakeAWish.Api -o Persistence/Migrations`
 
+## Publicar en internet
+
+API en Render, base de datos en Neon, fotos en Cloudflare R2 y web en Vercel, todo con plan gratuito: paso a paso en [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
+
 ## APK de Android
 
 1. Cuenta gratuita en expo.dev y `npx eas-cli@latest login`.

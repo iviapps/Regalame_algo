@@ -14,6 +14,7 @@ public sealed class StorageInitializer(
 {
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
+        if (!options.Value.AutoCreateBucket) return;
         var bucket = options.Value.Bucket;
         for (var attempt = 1; attempt <= 10 && !ct.IsCancellationRequested; attempt++)
         {

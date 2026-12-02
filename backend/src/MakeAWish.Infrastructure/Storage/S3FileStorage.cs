@@ -18,7 +18,13 @@ public sealed class StorageOptions
     public string Bucket { get; set; } = "wish-images";
     /// <summary>URL base pública con la que el cliente descarga las imágenes.</summary>
     public string PublicUrl { get; set; } = "";
+    /// <summary>Región de firma. En Cloudflare R2 es "auto".</summary>
     public string Region { get; set; } = "us-east-1";
+    /// <summary>
+    /// Crear el bucket al arrancar si no existe. Útil en local (SeaweedFS); en producción el bucket
+    /// se crea en el panel y la clave solo tiene permiso sobre sus objetos, así que va a false.
+    /// </summary>
+    public bool AutoCreateBucket { get; set; } = true;
 
     public AmazonS3Client CreateClient() => new(
         new BasicAWSCredentials(AccessKey, SecretKey),

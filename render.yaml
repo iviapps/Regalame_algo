@@ -1,0 +1,49 @@
+# Blueprint de Render para la API (Render → New → Blueprint → este repo).
+# Los valores marcados con sync: false los pide Render al crear el servicio:
+# se pegan en su panel y nunca se escriben aquí. Guía completa: docs/DESPLIEGUE.md
+services:
+  - type: web
+    name: makeawish-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    # Solo se vuelve a desplegar cuando cambia el backend.
+    buildFilter:
+      paths:
+        - backend/**
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: PORT
+        value: "8080"
+      - key: Database__MigrateOnStartup
+        value: "true"
+      # Render genera una clave aleatoria y la guarda como secreto.
+      - key: Jwt__SigningKey
+        generateValue: true
+      # URL de conexión de Neon (postgresql://…?sslmode=require).
+      - key: ConnectionStrings__Default
+        sync: false
+      # Cloudflare R2: https://<ID de cuenta>.r2.cloudflarestorage.com
+      - key: Storage__ServiceUrl
+        sync: false
+      - key: Storage__AccessKey
+        sync: false
+      - key: Storage__SecretKey
+        sync: false
+      # URL pública del bucket (https://pub-….r2.dev)
+      - key: Storage__PublicUrl
+        sync: false
+      - key: Storage__Bucket
+        value: wish-images
+      - key: Storage__Region
+        value: auto
+      - key: Storage__AutoCreateBucket
+        value: "false"
+      # URL de la web en Vercel (https://….vercel.app), separadas por coma si hay varias.
+      - key: Cors__Origins
+        sync: false
