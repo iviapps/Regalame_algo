@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # --- Build de la versión web (PWA) ---
-FROM node:22-alpine AS build
+FROM node:25-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 # .npmrc lleva ignore-scripts=true: no se ejecutan scripts de instalación de dependencias.
