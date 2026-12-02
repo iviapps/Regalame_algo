@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MakeAWish.Api/MakeAWish.Api.csproj" />
+    <Project Path="src/MakeAWish.Application/MakeAWish.Application.csproj" />
+    <Project Path="src/MakeAWish.Domain/MakeAWish.Domain.csproj" />
+    <Project Path="src/MakeAWish.Infrastructure/MakeAWish.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MakeAWish.Tests/MakeAWish.Tests.csproj" />
+  </Folder>
+</Solution>

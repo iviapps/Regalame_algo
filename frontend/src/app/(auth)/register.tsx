@@ -1,0 +1,58 @@
+import { useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text } from 'react-native';
+import { Link } from 'expo-router';
+import { useAuth } from '@/lib/auth';
+import { ApiError } from '@/lib/api';
+import { Button, ErrorText, Field, Page } from '@/components/ui';
+import { colors, font, space } from '@/theme';
+
+export default function RegisterScreen() {
+  const { signUp } = useAuth();
+  const [form, setForm] = useState({ displayName: '', username: '', email: '', password: '' });
+  const [errors, setErrors] = useState<Record<string, string[]>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof form) => (v: string) => setForm((f) => ({ ...f, [k]: v }));
+
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    setErrors({});
+    try {
+      await signUp(form);
+    } catch (e) {
+      if (e instanceof ApiError && Object.keys(e.fieldErrors).length) setErrors(e.fieldErrors);
+      else setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Page>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+          <Text style={[font.title, { marginBottom: space.xl }]}>Crea tu cuenta ✨</Text>
+          <ErrorText message={error} />
+          <Field label="Tu nombre" value={form.displayName} onChangeText={set('displayName')} error={errors.displayName?.[0]} autoComplete="name" />
+          <Field label="Usuario" value={form.username} onChangeText={set('username')} error={errors.username?.[0]} autoCapitalize="none" hint="Así te encontrarán tus amigos: @usuario" />
+          <Field label="Email" value={form.email} onChangeText={set('email')} error={errors.email?.[0]} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
+          <Field label="Contraseña" value={form.password} onChangeText={set('password')} error={errors.password?.[0]} secureTextEntry autoComplete="new-password" hint="Mínimo 8 caracteres" />
+          <Button title="Crear cuenta" onPress={submit} loading={busy} testID="register-submit" />
+          <Text style={styles.footer}>
+            ¿Ya tienes cuenta?{' '}
+            <Link href="/login" style={styles.link}>
+              Entra
+            </Link>
+          </Text>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Page>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flexGrow: 1, justifyContent: 'center', padding: space.xl },
+  footer: { textAlign: 'center', marginTop: space.xl, color: colors.muted },
+  link: { color: colors.primary, fontWeight: '700' },
+});

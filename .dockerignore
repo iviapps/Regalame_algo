@@ -1,0 +1,14 @@
+# --- Entorno Sec ---
+.env
+.env.*
+!.env.example
+.git
+*.pem
+*.key
+*.p12
+*.pfx
+node_modules
+.entornosec
+.claude
+*.tfstate*
+*.tfvars

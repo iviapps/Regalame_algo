@@ -1,0 +1,44 @@
+# --- Entorno Sec ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.ppk
+id_rsa*
+id_ed25519*
+credentials.json
+client_secret*.json
+service-account*.json
+.claude/settings.local.json
+.entornosec/
+*.pubxml.user
+*.PublishSettings
+appsettings.*.local.json
+node_modules/
+
+# --- .NET ---
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+
+# --- Expo / React Native ---
+.expo/
+dist/
+web-build/
+*.apk
+*.aab
+*.ipa
+*.keystore
+android/
+ios/
+npm-debug.*
+.metro-health-check*
+
+# --- Datos locales de Docker ---
+.data/
