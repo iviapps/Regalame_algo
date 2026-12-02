@@ -42,3 +42,16 @@ npm-debug.*
 
 # --- Datos locales de Docker ---
 .data/
+
+# --- Secretos y archivos sensibles ---
+CLAUDE.md
+AGENTS.md
+/SECURITY.md
+/.pre-commit-config.yaml
+**/.claude/settings.json
+**/.claude/claude-security-guidance.md
+**/.claude/security-patterns.json
+.npmrc.local
+*.p8
+*.mobileprovision
+.vercel/
