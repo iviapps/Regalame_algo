@@ -28,6 +28,10 @@ services:
       # URL de conexión de Neon (postgresql://…?sslmode=require).
       - key: ConnectionStrings__Default
         sync: false
+      # Código de invitación para crear cuenta. Render genera uno aleatorio; puedes cambiarlo
+      # en Environment por otro largo y difícil de adivinar. Sin código, el registro queda cerrado.
+      - key: Registration__InviteCode
+        generateValue: true
       # URL de la web en Vercel (https://….vercel.app), separadas por coma si hay varias.
       - key: Cors__Origins
         sync: false

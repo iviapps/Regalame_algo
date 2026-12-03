@@ -34,6 +34,9 @@ services:
       ConnectionStrings__Default: Host=db;Database=${POSTGRES_DB:-makeawish};Username=${POSTGRES_USER:-makeawish};Password=${POSTGRES_PASSWORD}
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Falta JWT_SIGNING_KEY en .env}
       Cors__Origins: ${CORS_ORIGINS:-http://localhost:8080}
+      # Registro: con código de invitación, o libre en local (REGISTRATION_OPEN=true).
+      Registration__InviteCode: ${REGISTRATION_INVITE_CODE:-}
+      Registration__Open: ${REGISTRATION_OPEN:-true}
       Database__MigrateOnStartup: "true"
     ports:
       - "5080:8080"

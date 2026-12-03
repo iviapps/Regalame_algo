@@ -2,7 +2,17 @@ using FluentValidation;
 
 namespace MakeAWish.Application.Auth;
 
-public sealed record RegisterRequest(string Email, string Username, string DisplayName, string Password);
+public sealed record RegisterRequest(string Email, string Username, string DisplayName, string Password, string? InviteCode = null);
+
+/// <summary>Quién puede crear cuenta. Sin código configurado y sin Open, el registro queda cerrado.</summary>
+public sealed class RegistrationOptions
+{
+    public const string Section = "Registration";
+    /// <summary>Código que hay que escribir para registrarse (variable Registration__InviteCode).</summary>
+    public string? InviteCode { get; init; }
+    /// <summary>Registro libre, sin código. Solo para desarrollo local.</summary>
+    public bool Open { get; init; }
+}
 public sealed record LoginRequest(string Login, string Password);
 public sealed record RefreshRequest(string RefreshToken);
 
@@ -22,6 +32,7 @@ public sealed class RegisterValidator : AbstractValidator<RegisterRequest>
             .WithMessage("El usuario debe tener 3-30 caracteres: letras, números, guion bajo o punto.");
         RuleFor(x => x.DisplayName).NotEmpty().MaximumLength(60);
         RuleFor(x => x.Password).NotEmpty().MinimumLength(8).MaximumLength(128);
+        RuleFor(x => x.InviteCode).MaximumLength(200);
     }
 }
 

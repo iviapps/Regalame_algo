@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text } from 'react-native';
-import { Link } from 'expo-router';
+import { Link, useLocalSearchParams } from 'expo-router';
 import { useAuth } from '@/lib/auth';
 import { ApiError } from '@/lib/api';
 import { Button, ErrorText, Field, Page } from '@/components/ui';
@@ -8,7 +8,9 @@ import { colors, font, space } from '@/theme';
 
 export default function RegisterScreen() {
   const { signUp } = useAuth();
-  const [form, setForm] = useState({ displayName: '', username: '', email: '', password: '' });
+  // El enlace de invitación puede traer el código: …/register?invite=XXXX
+  const { invite } = useLocalSearchParams<{ invite?: string }>();
+  const [form, setForm] = useState({ displayName: '', username: '', email: '', password: '', inviteCode: invite ?? '' });
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -34,6 +36,7 @@ export default function RegisterScreen() {
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
           <Text style={[font.title, { marginBottom: space.xl }]}>Crea tu cuenta ✨</Text>
           <ErrorText message={error} />
+          <Field label="Código de invitación" value={form.inviteCode} onChangeText={set('inviteCode')} error={errors.inviteCode?.[0]} autoCapitalize="none" autoCorrect={false} hint="Te lo da quien te invitó a Make A Wish" />
           <Field label="Tu nombre" value={form.displayName} onChangeText={set('displayName')} error={errors.displayName?.[0]} autoComplete="name" />
           <Field label="Usuario" value={form.username} onChangeText={set('username')} error={errors.username?.[0]} autoCapitalize="none" hint="Así te encontrarán tus amigos: @usuario" />
           <Field label="Email" value={form.email} onChangeText={set('email')} error={errors.email?.[0]} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />

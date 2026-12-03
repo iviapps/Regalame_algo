@@ -117,7 +117,7 @@ function toQuery(params: object): string {
 
 export const api = {
   auth: {
-    register: (body: { email: string; username: string; displayName: string; password: string }) =>
+    register: (body: { email: string; username: string; displayName: string; password: string; inviteCode: string }) =>
       request<AuthResponse>('/api/auth/register', { method: 'POST', body: json(body) }),
     login: (body: { login: string; password: string }) =>
       request<AuthResponse>('/api/auth/login', { method: 'POST', body: json(body) }),

@@ -5,6 +5,7 @@ using MakeAWish.Api.Endpoints;
 using MakeAWish.Api.Infrastructure;
 using MakeAWish.Application;
 using MakeAWish.Application.Abstractions;
+using MakeAWish.Application.Auth;
 using MakeAWish.Infrastructure;
 using MakeAWish.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -17,6 +18,7 @@ var config = builder.Configuration;
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(config);
+builder.Services.AddSingleton(config.GetSection(RegistrationOptions.Section).Get<RegistrationOptions>() ?? new RegistrationOptions());
 
 // --- JSON: enums como texto ("High", "Public"…) ---
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -53,6 +55,10 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy(Endpoints.AuthRateLimit, http => RateLimitPartition.GetFixedWindowLimiter(
         http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+    // Crear cuentas: pocas por IP y hora (además del código de invitación).
+    o.AddPolicy(Endpoints.RegisterRateLimit, http => RateLimitPartition.GetFixedWindowLimiter(
+        http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromHours(1) }));
     // Descargas de enlaces externos: pocas por usuario y minuto.
     o.AddPolicy(Endpoints.PreviewRateLimit, http => RateLimitPartition.GetFixedWindowLimiter(
         http.User.FindFirst("sub")?.Value ?? http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
@@ -77,13 +83,19 @@ builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>();
 
 var app = builder.Build();
 
-// Detrás del proxy (Caddy/nginx) la IP real viene en X-Forwarded-For.
-app.UseForwardedHeaders(new ForwardedHeadersOptions
+// Detrás del proxy (Render, Caddy…) la IP real del cliente viene en X-Forwarded-For.
+// Por defecto .NET solo confía en proxies locales: en Render todas las peticiones parecerían venir
+// de la misma IP y los límites por IP se compartirían entre todos. Vaciamos las listas para confiar
+// en el proxy de delante, y con ForwardLimit = 1 tomamos solo la última IP que él añadió
+// (las que el cliente se invente van antes y se ignoran).
+var forwarded = new ForwardedHeadersOptions
 {
     ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
-    KnownIPNetworks = { },
-    KnownProxies = { },
-});
+    ForwardLimit = 1,
+};
+forwarded.KnownIPNetworks.Clear();
+forwarded.KnownProxies.Clear();
+app.UseForwardedHeaders(forwarded);
 
 app.UseExceptionHandler();
 app.UseCors();

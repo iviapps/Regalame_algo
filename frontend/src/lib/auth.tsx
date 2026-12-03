@@ -8,7 +8,7 @@ interface AuthState {
   /** true mientras se intenta recuperar la sesión guardada al abrir la app. */
   loading: boolean;
   signIn(login: string, password: string): Promise<void>;
-  signUp(data: { email: string; username: string; displayName: string; password: string }): Promise<void>;
+  signUp(data: { email: string; username: string; displayName: string; password: string; inviteCode: string }): Promise<void>;
   signOut(): Promise<void>;
   updateUser(user: User): void;
 }

@@ -11,6 +11,7 @@ namespace MakeAWish.Api.Endpoints;
 public static class Endpoints
 {
     public const string AuthRateLimit = "auth";
+    public const string RegisterRateLimit = "register";
     public const string PreviewRateLimit = "preview";
 
     public static void MapApi(this WebApplication app)
@@ -19,7 +20,8 @@ public static class Endpoints
 
         // --- Autenticación (anónimo, con límite de intentos) ---
         var auth = api.MapGroup("/auth").WithTags("Auth").RequireRateLimiting(AuthRateLimit);
-        auth.MapPost("/register", (RegisterRequest req, AuthService s, CancellationToken ct) => s.RegisterAsync(req, ct));
+        auth.MapPost("/register", (RegisterRequest req, AuthService s, CancellationToken ct) => s.RegisterAsync(req, ct))
+            .RequireRateLimiting(RegisterRateLimit);
         auth.MapPost("/login", (LoginRequest req, AuthService s, CancellationToken ct) => s.LoginAsync(req, ct));
         auth.MapPost("/refresh", (RefreshRequest req, AuthService s, CancellationToken ct) => s.RefreshAsync(req, ct));
         auth.MapPost("/logout", async (RefreshRequest req, AuthService s, CancellationToken ct) =>

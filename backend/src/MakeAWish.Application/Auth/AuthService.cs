@@ -1,4 +1,7 @@
+using System.Security.Cryptography;
+using System.Text;
 using FluentValidation;
+using FluentValidation.Results;
 using MakeAWish.Application.Abstractions;
 using MakeAWish.Application.Common;
 using MakeAWish.Domain.Entities;
@@ -12,6 +15,7 @@ public sealed class AuthService(
     ITokenService tokens,
     ICurrentUser currentUser,
     TimeProvider clock,
+    RegistrationOptions registration,
     IValidator<RegisterRequest> registerValidator,
     IValidator<LoginRequest> loginValidator,
     IValidator<UpdateProfileRequest> profileValidator)
@@ -19,6 +23,9 @@ public sealed class AuthService(
     public async Task<AuthResponse> RegisterAsync(RegisterRequest req, CancellationToken ct)
     {
         await registerValidator.ValidateAndThrowAsync(req, ct);
+        // Antes de mirar la base de datos: sin código válido no se revela si un email o usuario existe.
+        if (!InviteCodeIsValid(req.InviteCode))
+            throw new ValidationException([new ValidationFailure(nameof(RegisterRequest.InviteCode), "El código de invitación no es válido.")]);
         var email = req.Email.Trim().ToLowerInvariant();
         var username = req.Username.Trim().ToLowerInvariant();
 
@@ -32,6 +39,16 @@ public sealed class AuthService(
         db.Users.Add(user);
 
         return await IssueTokensAsync(user, ct);
+    }
+
+    private bool InviteCodeIsValid(string? code)
+    {
+        if (registration.Open) return true;
+        if (string.IsNullOrWhiteSpace(registration.InviteCode) || string.IsNullOrWhiteSpace(code)) return false;
+        // Comparación en tiempo constante (sobre los hash, para que la longitud tampoco importe).
+        return CryptographicOperations.FixedTimeEquals(
+            SHA256.HashData(Encoding.UTF8.GetBytes(code.Trim())),
+            SHA256.HashData(Encoding.UTF8.GetBytes(registration.InviteCode.Trim())));
     }
 
     public async Task<AuthResponse> LoginAsync(LoginRequest req, CancellationToken ct)
