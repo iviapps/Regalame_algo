@@ -1,11 +1,11 @@
 # Publicar Make A Wish en internet
 
-Cuatro servicios, todos con plan gratuito. Tu PC no tiene que estar encendido: cada pieza corre en sus servidores.
+Cuatro servicios, todos con plan gratuito y sin tarjeta. Tu PC no tiene que estar encendido: cada pieza corre en sus servidores.
 
 | Pieza | Servicio | Qué guarda o ejecuta |
 |---|---|---|
 | Base de datos | **Neon** | PostgreSQL: usuarios, listas, deseos… |
-| Fotos | **Cloudflare R2** | Las imágenes de los deseos |
+| Fotos | **Supabase Storage** | Las imágenes de los deseos |
 | API (C#) | **Render** | Construye `backend/Dockerfile` y lo ejecuta |
 | Web / PWA | **Vercel** | La app para iPhone y PC |
 
@@ -27,17 +27,21 @@ Sigue los pasos en este orden: cada uno usa datos del anterior.
 
 📋 Apunta: **URL de Neon**.
 
-## 2. Cloudflare R2 (fotos)
+## 2. Supabase Storage (fotos)
 
-1. Crea una cuenta en **dash.cloudflare.com** → menú **R2 Object Storage**. Te pedirá una tarjeta para activar R2; no cobra mientras estés dentro del plan gratuito (10 GB).
-2. **Create bucket** → nombre `wish-images`, ubicación automática.
-3. Dentro del bucket → **Settings** → **Public access** → **R2.dev subdomain** → *Allow*. Copia la URL pública (`https://pub-….r2.dev`).
-4. Vuelve a **R2** → **Manage API tokens** → **Create API token**:
-   - Permisos: **Object Read & Write**.
-   - Aplicar a: **solo el bucket `wish-images`**.
-   - Crear. Copia el **Access Key ID**, el **Secret Access Key** y el **endpoint** (`https://<ID de cuenta>.r2.cloudflarestorage.com`). El secreto solo se muestra una vez.
+Gratis hasta 1 GB y **sin tarjeta**. Habla el mismo protocolo que S3, así que la API no cambia.
 
-📋 Apunta: **endpoint**, **Access Key ID**, **Secret Access Key**, **URL pública r2.dev**.
+1. Crea una cuenta en **supabase.com** (puedes entrar con GitHub) → **New project**: nombre `makeawish`, región **Central EU (Frankfurt)**. Te pedirá una contraseña de base de datos: genera una cualquiera y guárdala; no la vamos a usar (la base de datos está en Neon).
+2. Menú **Storage** → **New bucket**: nombre `wish-images`, activa **Public bucket** → **Create**.
+3. **Storage** → **Settings** (o *S3 Connection*):
+   - Comprueba que **S3 protocol** está activado.
+   - Copia el **Endpoint** (`https://<ref>.supabase.co/storage/v1/s3`) y la **Region** (p. ej. `eu-central-1`).
+   - **New access key** → copia el **Access key ID** y el **Secret access key**. El secreto solo se muestra una vez.
+4. La URL pública de las fotos es: `https://<ref>.supabase.co/storage/v1/object/public/wish-images` (el mismo `<ref>` del endpoint).
+
+📋 Apunta: **endpoint**, **región**, **Access key ID**, **Secret access key**, **URL pública**.
+
+> En el plan gratuito, Supabase pausa los proyectos tras una semana sin actividad. Si las fotos dejan de verse, entra en supabase.com y pulsa **Restore project**.
 
 ## 3. Render (API)
 
@@ -47,10 +51,11 @@ Sigue los pasos en este orden: cada uno usa datos del anterior.
 | Variable | Valor |
 |---|---|
 | `ConnectionStrings__Default` | URL de Neon |
-| `Storage__ServiceUrl` | endpoint de R2 |
-| `Storage__AccessKey` | Access Key ID de R2 |
-| `Storage__SecretKey` | Secret Access Key de R2 |
-| `Storage__PublicUrl` | URL pública r2.dev, sin barra final |
+| `Storage__ServiceUrl` | endpoint de Supabase |
+| `Storage__AccessKey` | Access key ID de Supabase |
+| `Storage__SecretKey` | Secret access key de Supabase |
+| `Storage__PublicUrl` | URL pública de Supabase (`…/object/public/wish-images`), sin barra final |
+| `Storage__Region` | región de Supabase (p. ej. `eu-central-1`) |
 | `Cors__Origins` | De momento `https://example.invalid` (lo cambias en el paso 5) |
 
    `Jwt__SigningKey` no la tienes que poner: Render genera una aleatoria.
@@ -91,11 +96,12 @@ Al terminar, Expo te da un enlace al `.apk` para pasarlo a quien quieras.
 
 - **Render** apaga la API tras ~15 min sin uso: la primera petición después tarda 30–60 s. Con el plan *Starter* (~7 $/mes) no se duerme.
 - **Neon** también se suspende sin uso, pero despierta en menos de un segundo.
-- **r2.dev** está pensado para pruebas y tiene límites de tráfico; con un dominio propio en Cloudflare se quitan.
+- **Supabase** pausa el proyecto tras una semana sin uso; se reactiva desde su panel. El límite es 1 GB de fotos.
 
 ## Si algo falla
 
-- **Render → Logs**: errores de arranque (variable que falta, conexión a Neon o R2).
+- **Render → Logs**: errores de arranque (variable que falta, conexión a Neon o a Supabase).
 - `/health` dice *Unhealthy*: la API no llega a la base de datos; revisa la URL de Neon.
 - La web carga pero no inicia sesión: revisa `Cors__Origins` (URL exacta de Vercel, con `https://` y sin barra final).
-- Las fotos no se ven: revisa `Storage__PublicUrl` y que el acceso público r2.dev esté activado.
+- Las fotos no se ven: revisa `Storage__PublicUrl` y que el bucket sea público.
+- Las fotos no se suben: revisa endpoint, región y claves de Supabase en Render → Logs.

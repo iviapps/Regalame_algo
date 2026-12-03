@@ -6,7 +6,7 @@ Red social de listas de deseos: guarda lo que te gustaría (fotos, enlaces, prec
 |---|---|---|
 | API | ASP.NET Core (.NET 10) · EF Core · PostgreSQL · JWT | [`backend/`](backend) |
 | App | Expo (React Native) · Expo Router · TanStack Query | [`frontend/`](frontend) |
-| Imágenes | Almacenamiento compatible con S3 (SeaweedFS en local, R2/S3 en producción) | — |
+| Imágenes | Almacenamiento compatible con S3 (SeaweedFS en local, Supabase Storage en producción) | — |
 
 Distribución: **Android** → APK (EAS Build) · **iPhone y PC** → web instalable (PWA).
 
@@ -52,7 +52,7 @@ Nueva migración: `dotnet ef migrations add <Nombre> -p src/MakeAWish.Infrastruc
 
 ## Publicar en internet
 
-API en Render, base de datos en Neon, fotos en Cloudflare R2 y web en Vercel, todo con plan gratuito: paso a paso en [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
+API en Render, base de datos en Neon, fotos en Supabase Storage y web en Vercel, todo con plan gratuito: paso a paso en [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
 
 ## APK de Android
 

@@ -28,20 +28,21 @@ services:
       # URL de conexión de Neon (postgresql://…?sslmode=require).
       - key: ConnectionStrings__Default
         sync: false
-      # Cloudflare R2: https://<ID de cuenta>.r2.cloudflarestorage.com
+      # Supabase Storage (S3): https://<ref>.supabase.co/storage/v1/s3
       - key: Storage__ServiceUrl
         sync: false
       - key: Storage__AccessKey
         sync: false
       - key: Storage__SecretKey
         sync: false
-      # URL pública del bucket (https://pub-….r2.dev)
+      # URL pública del bucket: https://<ref>.supabase.co/storage/v1/object/public/wish-images
       - key: Storage__PublicUrl
         sync: false
       - key: Storage__Bucket
         value: wish-images
+      # Región del proyecto de Supabase (p. ej. eu-central-1)
       - key: Storage__Region
-        value: auto
+        sync: false
       - key: Storage__AutoCreateBucket
         value: "false"
       # URL de la web en Vercel (https://….vercel.app), separadas por coma si hay varias.
