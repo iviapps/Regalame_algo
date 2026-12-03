@@ -51,6 +51,8 @@ Nueva migración: `dotnet ef migrations add <Nombre> -p src/MakeAWish.Infrastruc
 
 API en Render, base de datos en Neon y web en Vercel, todo con plan gratuito: paso a paso en [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
 
+La app es solo por invitación: cómo crear tu cuenta de admin e invitar, en [docs/INVITACIONES.md](docs/INVITACIONES.md).
+
 ## APK de Android
 
 1. Cuenta gratuita en expo.dev y `npx eas-cli@latest login`.

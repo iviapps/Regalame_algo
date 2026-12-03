@@ -36,7 +36,7 @@ Sigue los pasos en este orden: cada uno usa datos del anterior.
 | `ConnectionStrings__Default` | URL de Neon |
 | `Cors__Origins` | De momento `https://example.invalid` (lo cambias en el paso 4) |
 
-   `Jwt__SigningKey` no la tienes que poner: Render genera una aleatoria.
+   `Jwt__SigningKey` y `Registration__InviteCode` no las tienes que poner: Render genera valores aleatorios. El segundo es el código maestro para crear tu cuenta de admin: ver [INVITACIONES.md](INVITACIONES.md).
 3. **Apply**. La primera construcción tarda unos minutos. Cuando el estado sea *Live*, abre `https://<tu-servicio>.onrender.com/health`: debe decir **Healthy**.
 
 📋 Apunta: **URL de la API** (`https://makeawish-api-….onrender.com`).
@@ -53,7 +53,7 @@ Sigue los pasos en este orden: cada uno usa datos del anterior.
 ## 4. Cerrar el círculo
 
 1. En Render → servicio → **Environment** → cambia `Cors__Origins` por la URL de la web de Vercel → **Save** (se redepliega solo).
-2. Abre la web en el móvil, crea una cuenta, una lista y un deseo con foto (pega el enlace del producto: la foto se importa sola).
+2. Abre la web en el móvil, crea tu cuenta con el código maestro, una lista y un deseo con foto (pega el enlace del producto: la foto se importa sola).
 3. En iPhone: Safari → Compartir → **Añadir a pantalla de inicio**.
 
 ## 5. APK de Android

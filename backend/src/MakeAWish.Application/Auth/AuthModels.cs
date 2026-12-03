@@ -4,11 +4,14 @@ namespace MakeAWish.Application.Auth;
 
 public sealed record RegisterRequest(string Email, string Username, string DisplayName, string Password, string? InviteCode = null);
 
-/// <summary>Quién puede crear cuenta. Sin código configurado y sin Open, el registro queda cerrado.</summary>
+/// <summary>
+/// Quién puede crear cuenta: con una invitación personal, o con el código maestro (que además da permiso para invitar).
+/// Sin código maestro y sin Open, solo se entra por invitación.
+/// </summary>
 public sealed class RegistrationOptions
 {
     public const string Section = "Registration";
-    /// <summary>Código que hay que escribir para registrarse (variable Registration__InviteCode).</summary>
+    /// <summary>Código maestro (variable Registration__InviteCode). Se puede quitar cuando ya tengas tu cuenta.</summary>
     public string? InviteCode { get; init; }
     /// <summary>Registro libre, sin código. Solo para desarrollo local.</summary>
     public bool Open { get; init; }
@@ -16,7 +19,7 @@ public sealed class RegistrationOptions
 public sealed record LoginRequest(string Login, string Password);
 public sealed record RefreshRequest(string RefreshToken);
 
-public sealed record UserDto(Guid Id, string Username, string DisplayName, string Email, string? AvatarUrl, bool OnboardingCompleted, bool TourCompleted);
+public sealed record UserDto(Guid Id, string Username, string DisplayName, string Email, string? AvatarUrl, bool OnboardingCompleted, bool TourCompleted, bool CanInvite);
 
 public sealed record AuthResponse(string AccessToken, DateTimeOffset AccessTokenExpiresAt, string RefreshToken, UserDto User);
 

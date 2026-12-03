@@ -4,6 +4,7 @@ using FluentValidation;
 using FluentValidation.Results;
 using MakeAWish.Application.Abstractions;
 using MakeAWish.Application.Common;
+using MakeAWish.Application.Invitations;
 using MakeAWish.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -23,27 +24,61 @@ public sealed class AuthService(
     public async Task<AuthResponse> RegisterAsync(RegisterRequest req, CancellationToken ct)
     {
         await registerValidator.ValidateAndThrowAsync(req, ct);
-        // Antes de mirar la base de datos: sin código válido no se revela si un email o usuario existe.
-        if (!InviteCodeIsValid(req.InviteCode))
-            throw new ValidationException([new ValidationFailure(nameof(RegisterRequest.InviteCode), "El código de invitación no es válido.")]);
         var email = req.Email.Trim().ToLowerInvariant();
         var username = req.Username.Trim().ToLowerInvariant();
+        var now = clock.GetUtcNow();
+        var invalidCode = new ValidationException([new ValidationFailure(nameof(RegisterRequest.InviteCode), "La invitación no es válida o ya se usó.")]);
+
+        // 1) Código: antes de mirar usuarios, para no revelar a nadie sin invitación si un email existe.
+        var isMaster = IsMasterCode(req.InviteCode);
+        Invitation? invitation = null;
+        if (!isMaster && !registration.Open)
+        {
+            if (string.IsNullOrWhiteSpace(req.InviteCode)) throw invalidCode;
+            var hash = InvitationService.Hash(req.InviteCode);
+            invitation = await db.Invitations.FirstOrDefaultAsync(
+                i => i.CodeHash == hash && i.UsedAt == null && i.RevokedAt == null && i.ExpiresAt > now, ct) ?? throw invalidCode;
+        }
 
         if (await db.Users.AnyAsync(u => u.Email == email, ct))
             throw new ConflictException("Ese email ya está registrado.");
         if (await db.Users.AnyAsync(u => u.Username == username, ct))
             throw new ConflictException("Ese nombre de usuario ya existe.");
 
-        var user = new User { Email = email, Username = username, DisplayName = req.DisplayName.Trim() };
+        var user = new User
+        {
+            Email = email,
+            Username = username,
+            DisplayName = req.DisplayName.Trim(),
+            CanInvite = isMaster || registration.Open,
+        };
         user.PasswordHash = hasher.Hash(user, req.Password);
-        db.Users.Add(user);
 
+        if (invitation is not null)
+        {
+            // 2) Gastar la invitación de forma atómica: si dos personas la usan a la vez, solo una entra.
+            var claimed = await db.Invitations
+                .Where(i => i.Id == invitation.Id && i.UsedAt == null && i.RevokedAt == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(i => i.UsedAt, now), ct);
+            if (claimed == 0) throw invalidCode;
+            invitation.UsedAt = now;
+            invitation.UsedById = user.Id;
+            // Quien te invita pasa a ser tu amigo directamente.
+            db.Friendships.Add(new Friendship
+            {
+                RequesterId = invitation.InviterId,
+                AddresseeId = user.Id,
+                Status = FriendshipStatus.Accepted,
+                RespondedAt = now,
+            });
+        }
+
+        db.Users.Add(user);
         return await IssueTokensAsync(user, ct);
     }
 
-    private bool InviteCodeIsValid(string? code)
+    private bool IsMasterCode(string? code)
     {
-        if (registration.Open) return true;
         if (string.IsNullOrWhiteSpace(registration.InviteCode) || string.IsNullOrWhiteSpace(code)) return false;
         // Comparación en tiempo constante (sobre los hash, para que la longitud tampoco importe).
         return CryptographicOperations.FixedTimeEquals(
@@ -141,5 +176,5 @@ public sealed class AuthService(
     }
 
     internal static UserDto ToDto(User u) =>
-        new(u.Id, u.Username, u.DisplayName, u.Email, u.AvatarUrl, u.OnboardingCompleted, u.TourCompleted);
+        new(u.Id, u.Username, u.DisplayName, u.Email, u.AvatarUrl, u.OnboardingCompleted, u.TourCompleted, u.CanInvite);
 }

@@ -13,6 +13,8 @@ public class User
     public bool OnboardingCompleted { get; set; }
     /// <summary>Si ya hizo (o saltó) el recorrido con indicaciones sobre la interfaz.</summary>
     public bool TourCompleted { get; set; }
+    /// <summary>Puede crear invitaciones. Lo tiene la cuenta creada con el código maestro.</summary>
+    public bool CanInvite { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 
     public List<Wish> Wishes { get; set; } = [];

@@ -19,6 +19,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<WishReservation> WishReservations => Set<WishReservation>();
     public DbSet<WishFavorite> WishFavorites => Set<WishFavorite>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<Invitation> Invitations => Set<Invitation>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -31,6 +32,17 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.Property(u => u.AvatarUrl).HasMaxLength(2048);
             e.HasIndex(u => u.Username).IsUnique();
             e.HasIndex(u => u.Email).IsUnique();
+        });
+
+        b.Entity<Invitation>(e =>
+        {
+            e.ToTable("invitations");
+            e.Property(i => i.CodeHash).HasMaxLength(64);
+            e.Property(i => i.Note).HasMaxLength(60);
+            e.HasIndex(i => i.CodeHash).IsUnique();
+            e.HasIndex(i => i.InviterId);
+            e.HasOne(i => i.Inviter).WithMany().HasForeignKey(i => i.InviterId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(i => i.UsedBy).WithMany().HasForeignKey(i => i.UsedById).OnDelete(DeleteBehavior.SetNull);
         });
 
         b.Entity<Wish>(e =>

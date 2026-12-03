@@ -12,6 +12,16 @@ export interface User {
   avatarUrl: string | null;
   onboardingCompleted: boolean;
   tourCompleted: boolean;
+  canInvite: boolean;
+}
+
+export interface Invitation {
+  id: string;
+  note: string | null;
+  createdAt: string;
+  expiresAt: string;
+  status: 'pending' | 'used' | 'expired' | 'revoked';
+  usedByUsername: string | null;
 }
 
 export interface PublicUser {

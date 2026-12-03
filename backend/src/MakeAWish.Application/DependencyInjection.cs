@@ -21,6 +21,7 @@ public static class DependencyInjection
         services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly, includeInternalTypes: true);
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<AuthService>();
+        services.AddScoped<MakeAWish.Application.Invitations.InvitationService>();
         services.AddScoped<WishService>();
         services.AddScoped<WishListService>();
         services.AddScoped<UserService>();

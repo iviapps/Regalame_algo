@@ -1,3 +1,4 @@
+using MakeAWish.Application.Invitations;
 using MakeAWish.Application.Auth;
 using MakeAWish.Application.Circles;
 using MakeAWish.Application.Friends;
@@ -104,6 +105,16 @@ public static class Endpoints
         lists.MapPut("/{id:guid}/order", async (Guid id, ReorderListRequest req, WishListService s, CancellationToken ct) =>
         {
             await s.ReorderAsync(id, req, ct);
+            return Results.NoContent();
+        });
+
+        // --- Invitaciones de un solo uso ---
+        var invitations = secured.MapGroup("/invitations").WithTags("Invitations");
+        invitations.MapGet("", (InvitationService s, CancellationToken ct) => s.GetMineAsync(ct));
+        invitations.MapPost("", (CreateInvitationRequest req, InvitationService s, CancellationToken ct) => s.CreateAsync(req, ct));
+        invitations.MapDelete("/{id:guid}", async (Guid id, InvitationService s, CancellationToken ct) =>
+        {
+            await s.RevokeAsync(id, ct);
             return Results.NoContent();
         });
 

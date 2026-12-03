@@ -1,3 +1,5 @@
+// Lee el código de un enlace de invitación antes de que el router cambie la URL.
+import '@/lib/inviteLink';
 import { useState } from 'react';
 import { Stack } from 'expo-router';
 import { View } from 'react-native';
@@ -72,6 +74,7 @@ function RootNavigator() {
           <Stack.Screen name="list/form" options={{ title: 'Lista', presentation: 'modal' }} />
           <Stack.Screen name="user/[username]" options={{ title: '' }} />
           <Stack.Screen name="friends" options={{ title: 'Amigos' }} />
+          <Stack.Screen name="invitations" options={{ title: 'Invitar' }} />
           <Stack.Screen name="favorites" options={{ title: 'Favoritos' }} />
           <Stack.Screen name="circles" options={{ title: 'Círculos' }} />
           <Stack.Screen name="circle/[id]" options={{ title: 'Círculo' }} />

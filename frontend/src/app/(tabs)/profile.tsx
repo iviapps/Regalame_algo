@@ -37,6 +37,9 @@ export default function ProfileScreen() {
         <View ref={tourFriends}>
           <Button title="Amigos y solicitudes" variant="secondary" onPress={() => router.push('/friends')} />
         </View>
+        {user.canInvite ? (
+          <Button title="Invitar a alguien" variant="secondary" onPress={() => router.push('/invitations')} testID="open-invitations" />
+        ) : null}
         <Button title="Mis círculos" variant="secondary" onPress={() => router.push('/circles')} />
         <View ref={tourFavorites}>
           <Button title="Mis favoritos" variant="secondary" onPress={() => router.push('/favorites')} />

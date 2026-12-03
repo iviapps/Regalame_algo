@@ -18,6 +18,7 @@ public interface IAppDbContext
     DbSet<WishReservation> WishReservations { get; }
     DbSet<WishFavorite> WishFavorites { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
+    DbSet<Invitation> Invitations { get; }
     Task<int> SaveChangesAsync(CancellationToken ct = default);
 }
 

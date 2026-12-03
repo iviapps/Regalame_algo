@@ -15,8 +15,7 @@ import type {
   WishInput,
   WishList,
   WishListInput,
-  WishQuery,
-} from './types';
+  WishQuery, Invitation } from './types';
 
 // Solo una URL pública: todo EXPO_PUBLIC_* acaba dentro de la app.
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:5080').replace(/\/$/, '');
@@ -159,6 +158,13 @@ export const api = {
     access: (id: string) => request<ListAccess>(`/api/lists/${id}/access`),
     setAccess: (id: string, rules: AccessRuleInput[]) =>
       request<ListAccess>(`/api/lists/${id}/access`, { method: 'PUT', body: json({ rules }) }),
+  },
+  invitations: {
+    list: () => request<Invitation[]>('/api/invitations'),
+    /** El código solo llega en esta respuesta: el servidor no lo guarda. */
+    create: (note: string | null) =>
+      request<{ invitation: Invitation; code: string }>('/api/invitations', { method: 'POST', body: json({ note }) }),
+    revoke: (id: string) => request<void>(`/api/invitations/${id}`, { method: 'DELETE' }),
   },
   friends: {
     list: () => request<Friend[]>('/api/friends'),
