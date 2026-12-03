@@ -34,14 +34,7 @@
       "expo-router",
       "expo-status-bar",
       "expo-secure-store",
-      "expo-image",
-      [
-        "expo-image-picker",
-        {
-          "photosPermission": "Make A Wish necesita acceso a tus fotos para añadir imágenes a tus deseos.",
-          "cameraPermission": "Make A Wish necesita la cámara para hacer fotos de tus deseos."
-        }
-      ]
+      "expo-image"
     ]
   }
 }

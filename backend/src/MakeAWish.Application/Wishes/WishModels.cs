@@ -44,7 +44,12 @@ public sealed record WishUpsertRequest(
     IReadOnlyList<string>? Tags,
     IReadOnlyList<WishLinkInput>? Links,
     /// <summary>Si se envía, el deseo queda exactamente en estas listas.</summary>
-    IReadOnlyList<Guid>? ListIds);
+    IReadOnlyList<Guid>? ListIds,
+    /// <summary>
+    /// Enlaces https a fotos (de la tienda o de cualquier web). Si se envía, el deseo queda
+    /// exactamente con estas; si es null, se conservan las que tenía.
+    /// </summary>
+    IReadOnlyList<string>? ImageUrls = null);
 
 public static class WishSort
 {
@@ -106,7 +111,15 @@ public sealed class WishUpsertValidator : AbstractValidator<WishUpsertRequest>
             link.RuleFor(l => l.Price).InclusiveBetween(0, 1_000_000).When(l => l.Price is not null);
         });
         RuleFor(x => x.ListIds).Must(l => l!.Count <= 50).When(x => x.ListIds is not null);
+        RuleFor(x => x.ImageUrls).Must(l => l!.Count <= WishService.MaxImagesPerWish).When(x => x.ImageUrls is not null)
+            .WithMessage($"Máximo {WishService.MaxImagesPerWish} imágenes.");
+        // Solo https: evita contenido mixto en la web y enlaces raros (data:, javascript:, file:…).
+        RuleForEach(x => x.ImageUrls).NotEmpty().MaximumLength(2048).Must(BeHttpsUrl)
+            .WithMessage("La imagen debe ser un enlace https válido.");
     }
+
+    private static bool BeHttpsUrl(string url) =>
+        Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && uri.Host.Length > 0;
 
     private static bool BeHttpUrl(string url) =>
         Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);

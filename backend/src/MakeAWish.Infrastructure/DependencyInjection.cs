@@ -1,7 +1,6 @@
 using MakeAWish.Application.Abstractions;
 using MakeAWish.Infrastructure.Persistence;
 using MakeAWish.Infrastructure.Security;
-using MakeAWish.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,11 +17,6 @@ public static class DependencyInjection
         services.AddDbContext<AppDbContext>(o => o.UseNpgsql(connectionString));
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
 
-        services.Configure<StorageOptions>(config.GetSection(StorageOptions.Section));
-        services.AddSingleton<Amazon.S3.IAmazonS3>(sp =>
-            sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<StorageOptions>>().Value.CreateClient());
-        services.AddSingleton<IFileStorage, S3FileStorage>();
-        services.AddHostedService<StorageInitializer>();
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<IUrlFetcher, SafeUrlFetcher>();
         return services;

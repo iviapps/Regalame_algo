@@ -53,21 +53,6 @@ public static class Endpoints
         // --- Rellenar un deseo desde un enlace (fase 4). Descarga páginas externas: límite propio. ---
         wishes.MapPost("/link-preview", (LinkPreviewRequest req, LinkPreviewService s, CancellationToken ct) => s.PreviewAsync(req, ct))
             .RequireRateLimiting(PreviewRateLimit);
-        wishes.MapPost("/{id:guid}/images/from-url", async (Guid id, ImageFromUrlRequest req, WishService s, CancellationToken ct) =>
-            {
-                var image = await s.AddImageFromUrlAsync(id, req.Url, ct);
-                return Results.Created($"/api/wishes/{id}/images/{image.Id}", image);
-            })
-            .RequireRateLimiting(PreviewRateLimit);
-
-        wishes.MapPost("/{id:guid}/images", async (Guid id, IFormFile file, WishService s, CancellationToken ct) =>
-            {
-                await using var stream = file.OpenReadStream();
-                var image = await s.AddImageAsync(id, stream, file.ContentType, file.Length, ct);
-                return Results.Created($"/api/wishes/{id}/images/{image.Id}", image);
-            })
-            .DisableAntiforgery() // API con JWT en cabecera: no hay cookies que falsificar.
-            .WithMetadata(new RequestSizeLimitAttribute(6 * 1024 * 1024));
         // --- Reservas ocultas y favoritos (fase 3) ---
         wishes.MapPut("/{id:guid}/reservation", async (Guid id, GiftService s, CancellationToken ct) =>
         {
@@ -87,12 +72,6 @@ public static class Endpoints
         wishes.MapDelete("/{id:guid}/favorite", async (Guid id, GiftService s, CancellationToken ct) =>
         {
             await s.RemoveFavoriteAsync(id, ct);
-            return Results.NoContent();
-        });
-
-        wishes.MapDelete("/{id:guid}/images/{imageId:guid}", async (Guid id, Guid imageId, WishService s, CancellationToken ct) =>
-        {
-            await s.DeleteImageAsync(id, imageId, ct);
             return Results.NoContent();
         });
 

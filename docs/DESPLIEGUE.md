@@ -1,11 +1,10 @@
 # Publicar Make A Wish en internet
 
-Cuatro servicios, todos con plan gratuito y sin tarjeta. Tu PC no tiene que estar encendido: cada pieza corre en sus servidores.
+Tres servicios, todos con plan gratuito y sin tarjeta. Tu PC no tiene que estar encendido: cada pieza corre en sus servidores.
 
 | Pieza | Servicio | Qué guarda o ejecuta |
 |---|---|---|
 | Base de datos | **Neon** | PostgreSQL: usuarios, listas, deseos… |
-| Fotos | **Supabase Storage** | Las imágenes de los deseos |
 | API (C#) | **Render** | Construye `backend/Dockerfile` y lo ejecuta |
 | Web / PWA | **Vercel** | La app para iPhone y PC |
 
@@ -27,23 +26,7 @@ Sigue los pasos en este orden: cada uno usa datos del anterior.
 
 📋 Apunta: **URL de Neon**.
 
-## 2. Supabase Storage (fotos)
-
-Gratis hasta 1 GB y **sin tarjeta**. Habla el mismo protocolo que S3, así que la API no cambia.
-
-1. Crea una cuenta en **supabase.com** (puedes entrar con GitHub) → **New project**: nombre `makeawish`, región **Central EU (Frankfurt)**. Te pedirá una contraseña de base de datos: genera una cualquiera y guárdala; no la vamos a usar (la base de datos está en Neon).
-2. Menú **Storage** → **New bucket**: nombre `wish-images`, activa **Public bucket** → **Create**.
-3. **Storage** → **Settings** (o *S3 Connection*):
-   - Comprueba que **S3 protocol** está activado.
-   - Copia el **Endpoint** (`https://<ref>.supabase.co/storage/v1/s3`) y la **Region** (p. ej. `eu-central-1`).
-   - **New access key** → copia el **Access key ID** y el **Secret access key**. El secreto solo se muestra una vez.
-4. La URL pública de las fotos es: `https://<ref>.supabase.co/storage/v1/object/public/wish-images` (el mismo `<ref>` del endpoint).
-
-📋 Apunta: **endpoint**, **región**, **Access key ID**, **Secret access key**, **URL pública**.
-
-> En el plan gratuito, Supabase pausa los proyectos tras una semana sin actividad. Si las fotos dejan de verse, entra en supabase.com y pulsa **Restore project**.
-
-## 3. Render (API)
+## 2. Render (API)
 
 1. Crea una cuenta en **render.com** con GitHub y da acceso al repo `All_I_Want_For_Xmas`.
 2. **New** → **Blueprint** → elige el repo. Render lee `render.yaml` y te pide los valores secretos:
@@ -51,19 +34,14 @@ Gratis hasta 1 GB y **sin tarjeta**. Habla el mismo protocolo que S3, así que l
 | Variable | Valor |
 |---|---|
 | `ConnectionStrings__Default` | URL de Neon |
-| `Storage__ServiceUrl` | endpoint de Supabase |
-| `Storage__AccessKey` | Access key ID de Supabase |
-| `Storage__SecretKey` | Secret access key de Supabase |
-| `Storage__PublicUrl` | URL pública de Supabase (`…/object/public/wish-images`), sin barra final |
-| `Storage__Region` | región de Supabase (p. ej. `eu-central-1`) |
-| `Cors__Origins` | De momento `https://example.invalid` (lo cambias en el paso 5) |
+| `Cors__Origins` | De momento `https://example.invalid` (lo cambias en el paso 4) |
 
    `Jwt__SigningKey` no la tienes que poner: Render genera una aleatoria.
 3. **Apply**. La primera construcción tarda unos minutos. Cuando el estado sea *Live*, abre `https://<tu-servicio>.onrender.com/health`: debe decir **Healthy**.
 
 📋 Apunta: **URL de la API** (`https://makeawish-api-….onrender.com`).
 
-## 4. Vercel (web / PWA)
+## 3. Vercel (web / PWA)
 
 1. Entra en **vercel.com** con GitHub → **Add New** → **Project** → importa `All_I_Want_For_Xmas`.
 2. **Root Directory**: `frontend`. El resto lo toma de `frontend/vercel.json`.
@@ -72,13 +50,13 @@ Gratis hasta 1 GB y **sin tarjeta**. Habla el mismo protocolo que S3, así que l
 
 📋 Apunta: **URL de la web** (`https://….vercel.app`).
 
-## 5. Cerrar el círculo
+## 4. Cerrar el círculo
 
 1. En Render → servicio → **Environment** → cambia `Cors__Origins` por la URL de la web de Vercel → **Save** (se redepliega solo).
-2. Abre la web en el móvil, crea una cuenta, una lista y un deseo con foto.
+2. Abre la web en el móvil, crea una cuenta, una lista y un deseo con foto (pega el enlace del producto: la foto se importa sola).
 3. En iPhone: Safari → Compartir → **Añadir a pantalla de inicio**.
 
-## 6. APK de Android
+## 5. APK de Android
 
 Cuando la API esté publicada, dime su URL y preparo `eas.json`. Después:
 
@@ -94,14 +72,12 @@ Al terminar, Expo te da un enlace al `.apk` para pasarlo a quien quieras.
 
 ## Qué esperar del plan gratuito
 
-- **Render** apaga la API tras ~15 min sin uso: la primera petición después tarda 30–60 s. Con el plan *Starter* (~7 $/mes) no se duerme.
+- **Render** apaga la API tras ~15 min sin uso: la primera petición después tarda 30–60 s. Para evitarlo gratis, crea en **cron-job.org** (sin tarjeta) una tarea que abra `https://<tu-api>.onrender.com/health` cada 10 minutos. Un solo servicio cabe en las 750 h gratuitas al mes.
 - **Neon** también se suspende sin uso, pero despierta en menos de un segundo.
-- **Supabase** pausa el proyecto tras una semana sin uso; se reactiva desde su panel. El límite es 1 GB de fotos.
 
 ## Si algo falla
 
-- **Render → Logs**: errores de arranque (variable que falta, conexión a Neon o a Supabase).
+- **Render → Logs**: errores de arranque (variable que falta o conexión a Neon).
 - `/health` dice *Unhealthy*: la API no llega a la base de datos; revisa la URL de Neon.
 - La web carga pero no inicia sesión: revisa `Cors__Origins` (URL exacta de Vercel, con `https://` y sin barra final).
-- Las fotos no se ven: revisa `Storage__PublicUrl` y que el bucket sea público.
-- Las fotos no se suben: revisa endpoint, región y claves de Supabase en Render → Logs.
+- Una foto no se ve: algunas tiendas no dejan mostrar sus imágenes fuera de su web; usa el enlace de otra foto.

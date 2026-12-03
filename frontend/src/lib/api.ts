@@ -1,4 +1,3 @@
-import { Platform } from 'react-native';
 import { tokenStorage } from './tokenStorage';
 import type {
   AccessRuleInput,
@@ -13,7 +12,6 @@ import type {
   PublicUser,
   User,
   Wish,
-  WishImage,
   WishInput,
   WishList,
   WishListInput,
@@ -117,13 +115,6 @@ function toQuery(params: object): string {
   return qs ? `?${qs}` : '';
 }
 
-export interface PickedImage {
-  uri: string;
-  mimeType?: string | null;
-  fileName?: string | null;
-  file?: File | null;
-}
-
 export const api = {
   auth: {
     register: (body: { email: string; username: string; displayName: string; password: string }) =>
@@ -148,31 +139,13 @@ export const api = {
     create: (body: WishInput) => request<Wish>('/api/wishes', { method: 'POST', body: json(body) }),
     update: (id: string, body: WishInput) => request<Wish>(`/api/wishes/${id}`, { method: 'PUT', body: json(body) }),
     remove: (id: string) => request<void>(`/api/wishes/${id}`, { method: 'DELETE' }),
-    uploadImage: (id: string, image: PickedImage) => {
-      const form = new FormData();
-      if (Platform.OS === 'web' && image.file) {
-        form.append('file', image.file);
-      } else {
-        // React Native acepta este objeto como archivo en FormData.
-        form.append('file', {
-          uri: image.uri,
-          name: image.fileName ?? 'foto.jpg',
-          type: image.mimeType ?? 'image/jpeg',
-        } as unknown as Blob);
-      }
-      return request<WishImage>(`/api/wishes/${id}/images`, { method: 'POST', body: form });
-    },
     /** Lee título, foto y precio de un enlace de tienda (el servidor descarga la página). */
     linkPreview: (url: string) => request<LinkPreview>('/api/wishes/link-preview', { method: 'POST', body: json({ url }) }),
-    imageFromUrl: (id: string, url: string) =>
-      request<WishImage>(`/api/wishes/${id}/images/from-url`, { method: 'POST', body: json({ url }) }),
     /** "Lo regalo yo": el dueño del deseo nunca lo sabe. */
     reserve: (id: string) => request<void>(`/api/wishes/${id}/reservation`, { method: 'PUT' }),
     unreserve: (id: string) => request<void>(`/api/wishes/${id}/reservation`, { method: 'DELETE' }),
     favorite: (id: string) => request<void>(`/api/wishes/${id}/favorite`, { method: 'PUT' }),
     unfavorite: (id: string) => request<void>(`/api/wishes/${id}/favorite`, { method: 'DELETE' }),
-    removeImage: (id: string, imageId: string) =>
-      request<void>(`/api/wishes/${id}/images/${imageId}`, { method: 'DELETE' }),
   },
   lists: {
     mine: () => request<WishList[]>('/api/lists'),

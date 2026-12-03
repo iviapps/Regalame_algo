@@ -203,7 +203,6 @@ public static partial class LinkPreviewParser
     private static partial Regex JsonLd();
 }
 
-public sealed record ImageFromUrlRequest(string Url);
 
 public sealed class LinkPreviewService(IUrlFetcher fetcher, IValidator<LinkPreviewRequest> validator)
 {

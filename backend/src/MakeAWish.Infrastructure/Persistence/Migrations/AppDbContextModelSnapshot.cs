@@ -293,11 +293,6 @@ namespace MakeAWish.Infrastructure.Persistence.Migrations
                     b.Property<int>("Position")
                         .HasColumnType("integer");
 
-                    b.Property<string>("StorageKey")
-                        .IsRequired()
-                        .HasMaxLength(300)
-                        .HasColumnType("character varying(300)");
-
                     b.Property<string>("Url")
                         .IsRequired()
                         .HasMaxLength(2048)

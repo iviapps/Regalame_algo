@@ -48,10 +48,3 @@ public interface IUrlFetcher
 }
 
 public sealed record FetchedUrl(Uri FinalUrl, string? ContentType, byte[] Body);
-
-public interface IFileStorage
-{
-    /// <summary>Sube el archivo y devuelve su URL pública.</summary>
-    Task<string> UploadAsync(string key, Stream content, string contentType, CancellationToken ct = default);
-    Task DeleteAsync(string key, CancellationToken ct = default);
-}

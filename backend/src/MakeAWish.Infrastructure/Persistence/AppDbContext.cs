@@ -59,7 +59,6 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         b.Entity<WishImage>(e =>
         {
             e.ToTable("wish_images");
-            e.Property(i => i.StorageKey).HasMaxLength(300);
             e.Property(i => i.Url).HasMaxLength(2048);
         });
 

@@ -6,7 +6,7 @@ Red social de listas de deseos: guarda lo que te gustaría (fotos, enlaces, prec
 |---|---|---|
 | API | ASP.NET Core (.NET 10) · EF Core · PostgreSQL · JWT | [`backend/`](backend) |
 | App | Expo (React Native) · Expo Router · TanStack Query | [`frontend/`](frontend) |
-| Imágenes | Almacenamiento compatible con S3 (SeaweedFS en local, Supabase Storage en producción) | — |
+| Imágenes | Enlaces a fotos de la web (la de la tienda u otra): la app no aloja archivos | — |
 
 Distribución: **Android** → APK (EAS Build) · **iPhone y PC** → web instalable (PWA).
 
@@ -23,7 +23,6 @@ docker compose up -d --build
 |---|---|
 | App web (PWA) | http://localhost:8080 |
 | API | http://localhost:5080 (salud: `/health`) |
-| Imágenes | http://localhost:8333 |
 
 ### Desarrollo del frontend (recarga en caliente)
 
@@ -42,8 +41,6 @@ Para probar en un móvil de tu red, pon la IP de tu PC en `frontend/.env`:
 cd backend
 dotnet user-secrets --project src/MakeAWish.Api set "ConnectionStrings:Default" "Host=localhost;Database=makeawish;Username=makeawish;Password=..."
 dotnet user-secrets --project src/MakeAWish.Api set "Jwt:SigningKey" "<64 caracteres aleatorios>"
-dotnet user-secrets --project src/MakeAWish.Api set "Storage:AccessKey" "..."
-dotnet user-secrets --project src/MakeAWish.Api set "Storage:SecretKey" "..."
 dotnet run --project src/MakeAWish.Api      # http://localhost:5080
 dotnet test
 ```
@@ -52,7 +49,7 @@ Nueva migración: `dotnet ef migrations add <Nombre> -p src/MakeAWish.Infrastruc
 
 ## Publicar en internet
 
-API en Render, base de datos en Neon, fotos en Supabase Storage y web en Vercel, todo con plan gratuito: paso a paso en [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
+API en Render, base de datos en Neon y web en Vercel, todo con plan gratuito: paso a paso en [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
 
 ## APK de Android
 

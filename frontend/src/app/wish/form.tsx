@@ -3,16 +3,18 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
-import { api, ApiError, type PickedImage } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import { parsePrice, priorityLabel } from '@/lib/format';
-import type { Wish, WishPriority, WishStatus } from '@/lib/types';
+import type { WishPriority, WishStatus } from '@/lib/types';
 import { Button, Chip, ErrorText, Field, Loading, Page } from '@/components/ui';
 import { colors, radius, space } from '@/theme';
 
 type LinkRow = { url: string; price: string };
 
 const MAX_IMAGES = 8;
+
+/** Solo enlaces https: la web se sirve por https y el servidor también lo exige. */
+const isHttpsUrl = (url: string) => /^https:\/\/[^\s/]+\.[^\s]+$/i.test(url.trim());
 
 export default function WishFormScreen() {
   const { id, listId } = useLocalSearchParams<{ id?: string; listId?: string }>();
@@ -35,13 +37,13 @@ export default function WishFormScreen() {
   const [tags, setTags] = useState('');
   const [links, setLinks] = useState<LinkRow[]>([]);
   const [listIds, setListIds] = useState<string[]>(listId ? [listId] : []);
-  const [images, setImages] = useState<Wish['images']>([]);
-  const [pending, setPending] = useState<PickedImage[]>([]);
-  // Importación desde enlace: la foto sugerida se descarga al guardar, si el deseo aún no tiene fotos.
+  // Las fotos son enlaces (la de la tienda o cualquier imagen de la web): la app no aloja archivos.
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
+  const [imageInput, setImageInput] = useState('');
+  const [imageError, setImageError] = useState<string | null>(null);
   const [importUrl, setImportUrl] = useState('');
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
-  const [suggestedImage, setSuggestedImage] = useState<string | null>(null);
   const [importedFrom, setImportedFrom] = useState<string | null>(null);
 
   const [errors, setErrors] = useState<Record<string, string[]>>({});
@@ -62,22 +64,23 @@ export default function WishFormScreen() {
     setTags(existing.tags.join(', '));
     setLinks(existing.links.map((l) => ({ url: l.url, price: l.price?.toString() ?? '' })));
     setListIds(existing.listIds);
-    setImages(existing.images);
+    setImageUrls(existing.images.map((i) => i.url));
   }
 
   if (editing && loadingWish) return <Loading />;
 
-  const pickImages = async () => {
-    const free = MAX_IMAGES - images.length - pending.length;
-    if (free <= 0) return;
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsMultipleSelection: true,
-      selectionLimit: free,
-      quality: 0.7, // comprime en el móvil antes de subir
-    });
-    if (result.canceled) return;
-    setPending((p) => [...p, ...result.assets.slice(0, free).map((a) => ({ uri: a.uri, mimeType: a.mimeType, fileName: a.fileName, file: a.file }))]);
+  const addImageUrl = (url: string) =>
+    setImageUrls((urls) => (urls.includes(url) || urls.length >= MAX_IMAGES ? urls : [...urls, url]));
+
+  const addImageFromInput = () => {
+    const url = imageInput.trim();
+    if (!isHttpsUrl(url)) {
+      setImageError('Pega el enlace de una imagen que empiece por https://');
+      return;
+    }
+    setImageError(null);
+    addImageUrl(url);
+    setImageInput('');
   };
 
   /** Añade el enlace a la lista de tiendas (en el primer hueco libre) si aún no está. */
@@ -100,7 +103,7 @@ export default function WishFormScreen() {
       if (!title.trim() && preview.title) setTitle(preview.title);
       if (!price.trim() && preview.price != null) setPrice(String(preview.price).replace('.', ','));
       addLink(preview.url, preview.price != null ? String(preview.price).replace('.', ',') : '');
-      setSuggestedImage(preview.imageUrl);
+      if (preview.imageUrl && isHttpsUrl(preview.imageUrl)) addImageUrl(preview.imageUrl);
       setImportedFrom(preview.store ?? preview.url);
     } catch (e) {
       // Muchas tiendas grandes (Amazon, El Corte Inglés…) no dejan leer sus páginas desde un servidor.
@@ -113,15 +116,6 @@ export default function WishFormScreen() {
       }
     } finally {
       setImporting(false);
-    }
-  };
-
-  const removeExistingImage = async (imageId: string) => {
-    try {
-      await api.wishes.removeImage(id!, imageId);
-      setImages((imgs) => imgs.filter((i) => i.id !== imageId));
-    } catch (e) {
-      setError((e as Error).message);
     }
   };
 
@@ -139,28 +133,16 @@ export default function WishFormScreen() {
       tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
       links: links.filter((l) => l.url.trim()).map((l) => ({ url: l.url.trim(), price: parsePrice(l.price) })),
       listIds,
+      imageUrls,
     };
     try {
       const saved = editing ? await api.wishes.update(id!, body) : await api.wishes.create(body);
-      // Las imágenes se suben después de crear el deseo (necesitan su id).
-      const failed: string[] = [];
-      for (const img of pending) {
-        await api.wishes.uploadImage(saved.id, img).catch((e: Error) => failed.push(e.message));
-      }
-      if (suggestedImage && images.length + pending.length === 0) {
-        await api.wishes.imageFromUrl(saved.id, suggestedImage).catch((e: Error) => failed.push(`foto del enlace: ${e.message}`));
-      }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['wishes'] }),
         queryClient.invalidateQueries({ queryKey: ['wish', saved.id] }),
         queryClient.invalidateQueries({ queryKey: ['lists'] }),
         queryClient.invalidateQueries({ queryKey: ['tags'] }),
       ]);
-      if (failed.length) {
-        setError(`Guardado, pero ${failed.length} imagen(es) no se pudieron subir: ${failed[0]}`);
-        setPending([]);
-        return;
-      }
       if (editing) router.back();
       else router.replace(`/wish/${saved.id}`);
     } catch (e) {
@@ -203,39 +185,41 @@ export default function WishFormScreen() {
             </View>
           ) : null}
 
-          {/* Imágenes */}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.images}>
-            {images.map((img) => (
-              <View key={img.id}>
-                <Image source={img.url} style={styles.thumb} contentFit="cover" />
-                <Pressable style={styles.remove} onPress={() => removeExistingImage(img.id)} accessibilityLabel="Quitar imagen">
-                  <Text style={styles.removeText}>✕</Text>
-                </Pressable>
+          {/* Imágenes: enlaces a fotos de la web */}
+          <Text style={styles.label}>Fotos</Text>
+          {imageUrls.length ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.images}>
+              {imageUrls.map((url) => (
+                <View key={url}>
+                  <Image source={url} style={styles.thumb} contentFit="cover" />
+                  <Pressable style={styles.remove} onPress={() => setImageUrls((u) => u.filter((x) => x !== url))} accessibilityLabel="Quitar imagen">
+                    <Text style={styles.removeText}>✕</Text>
+                  </Pressable>
+                </View>
+              ))}
+            </ScrollView>
+          ) : null}
+          {imageUrls.length < MAX_IMAGES ? (
+            <>
+              <View style={styles.linkRow}>
+                <TextInput
+                  value={imageInput}
+                  onChangeText={setImageInput}
+                  onSubmitEditing={addImageFromInput}
+                  placeholder="Enlace de una imagen (https://…)"
+                  placeholderTextColor={colors.muted}
+                  autoCapitalize="none"
+                  keyboardType="url"
+                  style={[styles.input, { flex: 1 }, imageError || errors.imageUrls ? { borderColor: colors.danger } : null]}
+                  testID="wish-image-url"
+                />
+                <Button title="Añadir" variant="secondary" onPress={addImageFromInput} disabled={!imageInput.trim()} style={styles.importBtn} />
               </View>
-            ))}
-            {pending.map((img, i) => (
-              <View key={img.uri}>
-                <Image source={img.uri} style={styles.thumb} contentFit="cover" />
-                <Pressable style={styles.remove} onPress={() => setPending((p) => p.filter((_, j) => j !== i))} accessibilityLabel="Quitar imagen">
-                  <Text style={styles.removeText}>✕</Text>
-                </Pressable>
-              </View>
-            ))}
-            {suggestedImage && images.length + pending.length === 0 ? (
-              <View>
-                <Image source={suggestedImage} style={styles.thumb} contentFit="cover" />
-                <Pressable style={styles.remove} onPress={() => setSuggestedImage(null)} accessibilityLabel="Quitar foto sugerida">
-                  <Text style={styles.removeText}>✕</Text>
-                </Pressable>
-              </View>
-            ) : null}
-            {images.length + pending.length < MAX_IMAGES ? (
-              <Pressable style={[styles.thumb, styles.addImage]} onPress={pickImages} accessibilityRole="button">
-                <Text style={{ fontSize: 28 }}>📷</Text>
-                <Text style={{ color: colors.primary, fontWeight: '600', fontSize: 12 }}>Añadir foto</Text>
-              </Pressable>
-            ) : null}
-          </ScrollView>
+              <Text style={styles.hint}>
+                {imageError ?? errors.imageUrls?.[0] ?? 'En la web de la tienda, mantén pulsada la foto (o clic derecho) y elige «Copiar dirección de la imagen».'}
+              </Text>
+            </>
+          ) : null}
 
           <Field label="¿Qué te gustaría?" value={title} onChangeText={setTitle} error={errors.title?.[0]} placeholder="Ej: Auriculares inalámbricos" testID="wish-title" />
           <Field label="Precio aproximado (€)" value={price} onChangeText={setPrice} error={errors.price?.[0]} keyboardType="decimal-pad" placeholder="Opcional" />
@@ -317,7 +301,6 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.lg },
   images: { gap: space.sm, marginBottom: space.lg, paddingTop: space.xs },
   thumb: { width: 96, height: 96, borderRadius: radius.md },
-  addImage: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.primary, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft, gap: 2 },
   remove: { position: 'absolute', top: -6, right: -6, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' },
   removeText: { color: colors.white, fontSize: 12, fontWeight: '700' },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.sm },

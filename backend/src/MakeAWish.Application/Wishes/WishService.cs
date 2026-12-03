@@ -10,14 +10,11 @@ namespace MakeAWish.Application.Wishes;
 public sealed class WishService(
     IAppDbContext db,
     ICurrentUser currentUser,
-    IFileStorage storage,
-    IUrlFetcher fetcher,
     TimeProvider clock,
     IValidator<WishUpsertRequest> upsertValidator,
     IValidator<WishQuery> queryValidator)
 {
     public const int MaxImagesPerWish = 8;
-    public const long MaxImageBytes = 5 * 1024 * 1024;
 
     public async Task<PagedResult<WishDto>> SearchAsync(WishQuery query, CancellationToken ct)
     {
@@ -106,6 +103,11 @@ public sealed class WishService(
 
         db.WishLinks.RemoveRange(wish.Links);
         wish.Links.Clear();
+        if (req.ImageUrls is not null)
+        {
+            db.WishImages.RemoveRange(wish.Images);
+            wish.Images.Clear();
+        }
         Apply(wish, req);
         wish.UpdatedAt = clock.GetUtcNow();
         if (req.ListIds is not null) await SyncListsAsync(wish, req.ListIds, ct);
@@ -116,78 +118,9 @@ public sealed class WishService(
 
     public async Task DeleteAsync(Guid id, CancellationToken ct)
     {
-        var wish = await LoadOwnedAsync(id, ct, includeDetails: true);
-        var keys = wish.Images.Select(i => i.StorageKey).ToList();
-
+        var wish = await LoadOwnedAsync(id, ct);
         db.Wishes.Remove(wish);
         await db.SaveChangesAsync(ct);
-
-        foreach (var key in keys) await storage.DeleteAsync(key, ct);
-    }
-
-    public async Task<WishImageDto> AddImageAsync(Guid wishId, Stream content, string? contentType, long length, CancellationToken ct)
-    {
-        var wish = await LoadOwnedAsync(wishId, ct, includeDetails: true);
-        if (wish.Images.Count >= MaxImagesPerWish)
-            throw new BadRequestException($"Máximo {MaxImagesPerWish} imágenes por deseo.");
-        if (length <= 0 || length > MaxImageBytes)
-            throw new BadRequestException("La imagen debe pesar como máximo 5 MB.");
-
-        using var buffer = new MemoryStream();
-        await content.CopyToAsync(buffer, ct);
-        if (buffer.Length > MaxImageBytes)
-            throw new BadRequestException("La imagen debe pesar como máximo 5 MB.");
-
-        return await StoreImageAsync(wish, buffer.ToArray(), ct);
-    }
-
-    /// <summary>Descarga la foto de un enlace (p. ej. la que ofrece la tienda) y la guarda en el deseo.</summary>
-    public async Task<WishImageDto> AddImageFromUrlAsync(Guid wishId, string url, CancellationToken ct)
-    {
-        var wish = await LoadOwnedAsync(wishId, ct, includeDetails: true);
-        if (wish.Images.Count >= MaxImagesPerWish)
-            throw new BadRequestException($"Máximo {MaxImagesPerWish} imágenes por deseo.");
-
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
-            throw new BadRequestException("El enlace debe ser una URL http(s) válida.");
-
-        var fetched = await fetcher.FetchAsync(uri, MaxImageBytes, ct);
-        return await StoreImageAsync(wish, fetched.Body, ct);
-    }
-
-    private async Task<WishImageDto> StoreImageAsync(Wish wish, byte[] data, CancellationToken ct)
-    {
-        // No nos fiamos del Content-Type del cliente ni del servidor remoto: comprobamos la firma real del archivo.
-        var (detectedType, ext) = ImageSniffer.Detect(data)
-            ?? throw new BadRequestException("Formato no admitido. Usa JPG, PNG o WebP.");
-
-        using var stream = new MemoryStream(data, writable: false);
-        var key = $"wishes/{wish.OwnerId:N}/{wish.Id:N}/{Guid.NewGuid():N}.{ext}";
-        var url = await storage.UploadAsync(key, stream, detectedType, ct);
-
-        var image = new WishImage
-        {
-            WishId = wish.Id,
-            StorageKey = key,
-            Url = url,
-            Position = wish.Images.Count == 0 ? 0 : wish.Images.Max(i => i.Position) + 1,
-        };
-        db.WishImages.Add(image);
-        wish.UpdatedAt = clock.GetUtcNow();
-        await db.SaveChangesAsync(ct);
-        return new WishImageDto(image.Id, image.Url);
-    }
-
-    public async Task DeleteImageAsync(Guid wishId, Guid imageId, CancellationToken ct)
-    {
-        var wish = await LoadOwnedAsync(wishId, ct, includeDetails: true);
-        var image = wish.Images.FirstOrDefault(i => i.Id == imageId)
-            ?? throw new NotFoundException("Imagen no encontrada.");
-
-        db.WishImages.Remove(image);
-        wish.UpdatedAt = clock.GetUtcNow();
-        await db.SaveChangesAsync(ct);
-        await storage.DeleteAsync(image.StorageKey, ct);
     }
 
     /// <summary>Etiquetas que ya usa el usuario, para autocompletar y filtrar.</summary>
@@ -267,6 +200,19 @@ public sealed class WishService(
             wish.Links.Add(entity);
             db.WishLinks.Add(entity);
         }
+
+        // Las imágenes son enlaces a fotos de la tienda o de la web: la app no aloja archivos.
+        // null = no tocar las que ya hay; una lista = dejar exactamente esas.
+        if (req.ImageUrls is not null)
+        {
+            var imagePosition = 0;
+            foreach (var url in req.ImageUrls.Select(u => u.Trim()).Distinct())
+            {
+                var image = new WishImage { WishId = wish.Id, Url = url, Position = imagePosition++ };
+                wish.Images.Add(image);
+                db.WishImages.Add(image);
+            }
+        }
     }
 
     /// <summary>Deja el deseo exactamente en las listas indicadas (todas deben ser tuyas).</summary>
@@ -343,15 +289,4 @@ public sealed class WishService(
         Uri.TryCreate(url, UriKind.Absolute, out var uri)
             ? (uri.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? uri.Host[4..] : uri.Host)
             : null;
-}
-
-internal static class ImageSniffer
-{
-    public static (string ContentType, string Extension)? Detect(ReadOnlySpan<byte> b)
-    {
-        if (b.Length >= 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF) return ("image/jpeg", "jpg");
-        if (b.Length >= 8 && b[..8].SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A })) return ("image/png", "png");
-        if (b.Length >= 12 && b[..4].SequenceEqual("RIFF"u8) && b[8..12].SequenceEqual("WEBP"u8)) return ("image/webp", "webp");
-        return null;
-    }
 }

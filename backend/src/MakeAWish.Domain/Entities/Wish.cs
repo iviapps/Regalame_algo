@@ -46,8 +46,7 @@ public class WishImage
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid WishId { get; set; }
-    /// <summary>Clave del objeto en el almacenamiento (S3/MinIO).</summary>
-    public string StorageKey { get; set; } = "";
+    /// <summary>Enlace https a la foto (de la tienda o de cualquier web); la app no aloja archivos.</summary>
     public string Url { get; set; } = "";
     public int Position { get; set; }
 }

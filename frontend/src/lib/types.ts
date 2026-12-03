@@ -77,6 +77,8 @@ export interface WishInput {
   tags?: string[];
   links?: { url: string; store?: string | null; price?: number | null }[];
   listIds?: string[];
+  /** Enlaces https a fotos (de la tienda o de cualquier web). La app no aloja archivos. */
+  imageUrls?: string[];
 }
 
 export type WishSort = 'newest' | 'oldest' | 'price_asc' | 'price_desc' | 'priority' | 'title' | 'manual';
