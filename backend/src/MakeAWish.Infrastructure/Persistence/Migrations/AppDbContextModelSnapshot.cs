@@ -170,6 +170,45 @@ namespace MakeAWish.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MakeAWish.Domain.Entities.PasswordReset", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("UsedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CodeHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("password_resets", (string)null);
+                });
+
             modelBuilder.Entity("MakeAWish.Domain.Entities.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -562,6 +601,17 @@ namespace MakeAWish.Infrastructure.Persistence.Migrations
                     b.Navigation("SubjectUser");
 
                     b.Navigation("WishList");
+                });
+
+            modelBuilder.Entity("MakeAWish.Domain.Entities.PasswordReset", b =>
+                {
+                    b.HasOne("MakeAWish.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("MakeAWish.Domain.Entities.RefreshToken", b =>

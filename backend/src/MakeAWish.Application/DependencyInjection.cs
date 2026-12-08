@@ -22,6 +22,7 @@ public static class DependencyInjection
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<AuthService>();
         services.AddScoped<MakeAWish.Application.Invitations.InvitationService>();
+        services.AddScoped<MakeAWish.Application.PasswordResets.PasswordResetService>();
         services.AddScoped<WishService>();
         services.AddScoped<WishListService>();
         services.AddScoped<UserService>();

@@ -1,4 +1,5 @@
 using MakeAWish.Application.Invitations;
+using MakeAWish.Application.PasswordResets;
 using MakeAWish.Application.Auth;
 using MakeAWish.Application.Circles;
 using MakeAWish.Application.Friends;
@@ -25,6 +26,13 @@ public static class Endpoints
             .RequireRateLimiting(RegisterRateLimit);
         // Comprueba un enlace de invitación (con límite de peticiones, como el resto de /auth).
         auth.MapPost("/invitation", (CheckInvitationRequest req, InvitationService s, CancellationToken ct) => s.CheckAsync(req, ct));
+        // Enlace de "nueva contraseña" creado por el admin (con el mismo límite de intentos que el registro).
+        auth.MapPost("/password-reset/check", (CheckPasswordResetRequest req, PasswordResetService s, CancellationToken ct) => s.CheckAsync(req, ct));
+        auth.MapPost("/password-reset", async (ResetPasswordRequest req, PasswordResetService s, CancellationToken ct) =>
+        {
+            await s.ResetAsync(req, ct);
+            return Results.NoContent();
+        }).RequireRateLimiting(RegisterRateLimit);
         auth.MapPost("/login", (LoginRequest req, AuthService s, CancellationToken ct) => s.LoginAsync(req, ct));
         auth.MapPost("/refresh", (RefreshRequest req, AuthService s, CancellationToken ct) => s.RefreshAsync(req, ct));
         auth.MapPost("/logout", async (RefreshRequest req, AuthService s, CancellationToken ct) =>
@@ -119,6 +127,10 @@ public static class Endpoints
             await s.RevokeAsync(id, ct);
             return Results.NoContent();
         });
+
+        // --- Enlaces para cambiar la contraseña (solo admin) ---
+        secured.MapPost("/password-resets", (CreatePasswordResetRequest req, PasswordResetService s, CancellationToken ct) => s.CreateAsync(req, ct))
+            .WithTags("PasswordResets");
 
         // --- Amistades (fase 2) ---
         var friends = secured.MapGroup("/friends").WithTags("Friends");

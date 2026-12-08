@@ -35,6 +35,7 @@ export default function LoginScreen() {
           <Field label="Email o usuario" value={login} onChangeText={setLogin} autoCapitalize="none" autoComplete="username" textContentType="username" />
           <Field label="Contraseña" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" onSubmitEditing={submit} />
           <Button title="Entrar" onPress={submit} loading={busy} disabled={!login || !password} testID="login-submit" />
+          <Text style={styles.forgot}>¿Has olvidado la contraseña? Pídele al admin un enlace para poner una nueva.</Text>
           <Text style={styles.footer}>
             ¿No tienes cuenta?{' '}
             <Link href="/register" style={styles.link}>
@@ -49,6 +50,7 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   container: { flexGrow: 1, justifyContent: 'center', padding: space.xl, gap: space.xs },
+  forgot: { textAlign: 'center', marginTop: space.md, fontSize: 12, color: colors.muted },
   footer: { textAlign: 'center', marginTop: space.xl, color: colors.muted },
   link: { color: colors.primary, fontWeight: '700' },
 });

@@ -121,6 +121,13 @@ export const api = {
     /** ¿Sigue valiendo este enlace de invitación? (antes de rellenar el registro) */
     checkInvitation: (code: string) =>
       request<{ valid: boolean; message: string | null }>('/api/auth/invitation', { method: 'POST', body: json({ code }) }),
+    checkPasswordReset: (code: string) =>
+      request<{ valid: boolean; message: string | null; username: string | null }>('/api/auth/password-reset/check', {
+        method: 'POST',
+        body: json({ code }),
+      }),
+    resetPassword: (code: string, newPassword: string) =>
+      request<void>('/api/auth/password-reset', { method: 'POST', body: json({ code, newPassword }) }),
     login: (body: { login: string; password: string }) =>
       request<AuthResponse>('/api/auth/login', { method: 'POST', body: json(body) }),
     logout: async () => {
@@ -168,6 +175,14 @@ export const api = {
     create: (note: string | null) =>
       request<{ invitation: Invitation; code: string }>('/api/invitations', { method: 'POST', body: json({ note }) }),
     revoke: (id: string) => request<void>(`/api/invitations/${id}`, { method: 'DELETE' }),
+  },
+  passwordResets: {
+    /** Solo admin. El código solo llega en esta respuesta: el servidor no lo guarda. */
+    create: (username: string) =>
+      request<{ username: string; displayName: string; expiresAt: string; code: string }>('/api/password-resets', {
+        method: 'POST',
+        body: json({ username }),
+      }),
   },
   friends: {
     list: () => request<Friend[]>('/api/friends'),

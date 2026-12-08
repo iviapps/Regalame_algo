@@ -75,6 +75,9 @@ function RootNavigator() {
           headerBackButtonDisplayMode: 'minimal',
         }}
       >
+        {/* Enlace para poner una contraseña nueva: funciona con o sin sesión. */}
+        <Stack.Screen name="reset-password" options={{ title: 'Nueva contraseña' }} />
+
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         </Stack.Protected>
@@ -93,6 +96,7 @@ function RootNavigator() {
           <Stack.Screen name="user/[username]" options={{ title: '' }} />
           <Stack.Screen name="friends" options={{ title: 'Amigos' }} />
           <Stack.Screen name="invitations" options={{ title: 'Invitar' }} />
+          <Stack.Screen name="password-help" options={{ title: 'Cambiar contraseña de alguien' }} />
           <Stack.Screen name="favorites" options={{ title: 'Favoritos' }} />
           <Stack.Screen name="gifts" options={{ title: 'Lo que vas a regalar' }} />
           <Stack.Screen name="circles" options={{ title: 'Círculos' }} />

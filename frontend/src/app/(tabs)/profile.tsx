@@ -51,6 +51,9 @@ export default function ProfileScreen() {
           {user.canInvite ? (
             <MenuRow emoji="💌" label="Invitar a alguien" onPress={() => router.push('/invitations')} testID="open-invitations" />
           ) : null}
+          {user.canInvite ? (
+            <MenuRow icon="key-outline" label="Contraseña olvidada de alguien" hint="Crea un enlace para que ponga una nueva" onPress={() => router.push('/password-help')} />
+          ) : null}
         </Card>
 
         <Card>
