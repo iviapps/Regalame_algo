@@ -3,8 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { Button, ErrorText, Page } from '@/components/ui';
-import { font, space } from '@/theme';
+import { Button, ErrorText, Illustration, Page } from '@/components/ui';
+import { colors, font, space } from '@/theme';
 
 /**
  * Bienvenida de la primera vez. Pregunta si ya conoce la app:
@@ -30,11 +30,16 @@ export default function WelcomeScreen() {
   return (
     <Page>
       <SafeAreaView style={styles.container}>
-        <Text style={styles.emoji}>👋</Text>
-        <Text style={[font.title, styles.center]}>¡Hola, {user?.displayName}!</Text>
-        <Text style={[font.h2, styles.center]}>¿Ya conoces Make A Wish?</Text>
+        <View style={styles.top}>
+          <Illustration emoji="👋" size={128} />
+          <Text style={[font.display, styles.center]}>¡Hola, {user?.displayName.split(' ')[0]}!</Text>
+          <Text style={[font.body, styles.center, { color: colors.muted }]}>
+            Guarda lo que te gustaría, organízalo en listas y decide quién puede verlas. Tus amigos eligen qué regalarte sin que tú lo sepas.
+          </Text>
+        </View>
         <ErrorText message={error} />
         <View style={styles.actions}>
+          <Text style={[font.h2, styles.center]}>¿Ya conoces Make A Wish?</Text>
           <Button title="No, enséñame" onPress={() => finish(false)} loading={busy === 'show'} disabled={busy !== null} testID="welcome-no" />
           <Button
             title="Sí, ya la conozco"
@@ -51,8 +56,8 @@ export default function WelcomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', padding: space.xl, gap: space.lg },
+  container: { flex: 1, justifyContent: 'space-between', padding: space.xl },
+  top: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg },
   center: { textAlign: 'center' },
-  emoji: { fontSize: 72, textAlign: 'center' },
-  actions: { gap: space.md, marginTop: space.lg },
+  actions: { gap: space.md, paddingBottom: space.lg },
 });

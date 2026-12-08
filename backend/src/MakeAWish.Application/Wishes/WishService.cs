@@ -23,7 +23,15 @@ public sealed class WishService(
         var isOwnerView = true;
 
         IQueryable<Wish> wishes;
-        if (query.Favorites == true)
+        if (query.ReservedByMe == true)
+        {
+            var friendIds = await FriendLookup.AcceptedFriendIdsAsync(db, viewerId, ct);
+            // Solo tus reservas, y solo de deseos que sigues pudiendo ver.
+            wishes = db.Wishes
+                .Where(w => db.WishReservations.Any(r => r.UserId == viewerId && r.WishId == w.Id))
+                .Where(WishAccess.Visible(db, viewerId, friendIds));
+        }
+        else if (query.Favorites == true)
         {
             var friendIds = await FriendLookup.AcceptedFriendIdsAsync(db, viewerId, ct);
             // Filtrar por Where (no Select) para poder seguir incluyendo enlaces e imágenes.

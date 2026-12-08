@@ -71,6 +71,8 @@ public sealed record WishQuery
     public Guid? ListId { get; init; }
     /// <summary>Si es true, devuelve tus favoritos (solo los que sigues pudiendo ver).</summary>
     public bool? Favorites { get; init; }
+    /// <summary>Si es true, devuelve los deseos de otros que vas a regalar tú (tus reservas).</summary>
+    public bool? ReservedByMe { get; init; }
     public string? Q { get; init; }
     public decimal? MinPrice { get; init; }
     public decimal? MaxPrice { get; init; }

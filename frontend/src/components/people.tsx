@@ -1,15 +1,14 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { PublicUser } from '@/lib/types';
-import { colors, font, radius, space } from '@/theme';
+import { colors, font, radius, shadow, space } from '@/theme';
+import { Avatar } from './ui';
 
 /** Fila de persona: inicial, nombre y @usuario, con una acción opcional a la derecha. */
 export function PersonRow({ user, action, onPress }: { user: PublicUser; action?: ReactNode; onPress?: () => void }) {
   const content = (
     <>
-      <View style={styles.avatar}>
-        <Text style={styles.avatarText}>{user.displayName.charAt(0).toUpperCase()}</Text>
-      </View>
+      <Avatar name={user.displayName} size={44} />
       <View style={{ flex: 1 }}>
         <Text style={styles.name} numberOfLines={1}>{user.displayName}</Text>
         <Text style={font.small} numberOfLines={1}>@{user.username}</Text>
@@ -35,20 +34,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.md,
     padding: space.md,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...shadow,
   },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: { fontSize: 16, fontWeight: '800', color: colors.primary },
-  name: { fontSize: 15, fontWeight: '700', color: colors.text },
+  name: { fontSize: 15, fontWeight: '700', color: colors.heading },
   section: { marginTop: space.lg, marginBottom: space.xs },
 });

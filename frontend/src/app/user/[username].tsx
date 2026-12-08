@@ -3,8 +3,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { ListCard } from '@/components/cards';
-import { Empty, ErrorText, Loading, Page } from '@/components/ui';
-import { colors, font, radius, space } from '@/theme';
+import { GiftsBar, GIFTS_BAR_SPACE } from '@/components/GiftsBar';
+import { Avatar, Button, Empty, ErrorText, Loading, Page } from '@/components/ui';
+import { colors, font, radius, shadow, space } from '@/theme';
 
 export default function UserProfileScreen() {
   const { username } = useLocalSearchParams<{ username: string }>();
@@ -12,8 +13,19 @@ export default function UserProfileScreen() {
   const lists = useQuery({ queryKey: ['lists', 'user', username], queryFn: () => api.users.lists(username) });
 
   if (profile.isPending) return <Loading />;
-  if (!profile.data) return <ErrorText message={profile.error?.message ?? 'Usuario no encontrado'} />;
+  if (!profile.data)
+    return (
+      <Page>
+        <Empty
+          emoji="🧭"
+          title="No encontramos a esa persona"
+          text={profile.error?.message}
+          action={<Button title="Volver" variant="secondary" onPress={() => router.back()} />}
+        />
+      </Page>
+    );
   const user = profile.data;
+  const firstName = user.displayName.split(' ')[0];
 
   return (
     <Page>
@@ -22,14 +34,18 @@ export default function UserProfileScreen() {
         keyExtractor={(l) => l.id}
         numColumns={2}
         columnWrapperStyle={{ gap: space.md }}
-        contentContainerStyle={{ padding: space.lg, gap: space.md, flexGrow: 1 }}
+        contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: GIFTS_BAR_SPACE, flexGrow: 1 }}
         ListHeaderComponent={
-          <View style={styles.header}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{user.displayName.charAt(0).toUpperCase()}</Text>
+          <View style={{ gap: space.md }}>
+            <View style={styles.person}>
+              <Avatar name={user.displayName} size={56} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.name}>{user.displayName}</Text>
+                <Text style={font.small}>
+                  Estos son los deseos de {firstName}. Elige uno 🎁
+                </Text>
+              </View>
             </View>
-            <Text style={font.title}>{user.displayName}</Text>
-            <Text style={font.small}>@{user.username}</Text>
             <ErrorText message={lists.error?.message} />
           </View>
         }
@@ -38,14 +54,16 @@ export default function UserProfileScreen() {
             <ListCard list={item} onPress={() => router.push(`/list/${item.id}`)} />
           </View>
         )}
-        ListEmptyComponent={lists.isPending ? <Loading /> : <Empty emoji="🔒" title="No hay listas visibles" text={`${user.displayName} no tiene listas que puedas ver.`} />}
+        ListEmptyComponent={
+          lists.isPending ? <Loading /> : <Empty emoji="🔒" title="No hay listas visibles" text={`${user.displayName} no tiene listas que puedas ver.`} />
+        }
       />
+      <GiftsBar />
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { alignItems: 'center', gap: space.xs, marginBottom: space.lg },
-  avatar: { width: 84, height: 84, borderRadius: radius.pill, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontSize: 36, fontWeight: '800', color: colors.primary },
+  person: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, ...shadow },
+  name: { fontSize: 18, fontWeight: '800', color: colors.heading },
 });

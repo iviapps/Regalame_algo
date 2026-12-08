@@ -3,8 +3,8 @@ import { router } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { ListCard } from '@/components/cards';
-import { Button, Empty, ErrorText, Fab, Loading, Page } from '@/components/ui';
-import { space } from '@/theme';
+import { Button, Empty, ErrorText, Fab, Loading, Page, ScreenHeader } from '@/components/ui';
+import { space, TAB_BAR_SPACE } from '@/theme';
 import { useTourTarget } from '@/lib/tour';
 
 export default function MyListsScreen() {
@@ -20,13 +20,18 @@ export default function MyListsScreen() {
         keyExtractor={(l) => l.id}
         numColumns={2}
         columnWrapperStyle={{ gap: space.md }}
-        contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 100, flexGrow: 1 }}
+        contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.md, paddingBottom: TAB_BAR_SPACE, flexGrow: 1 }}
         renderItem={({ item }) => (
           <View style={{ flex: 1 / 2 }}>
             <ListCard list={item} onPress={() => router.push(`/list/${item.id}`)} />
           </View>
         )}
-        ListHeaderComponent={<ErrorText message={error?.message} />}
+        ListHeaderComponent={
+          <View>
+            <ScreenHeader title="Mis listas" subtitle="Agrupa tus deseos y decide quién los ve" />
+            <ErrorText message={error?.message} />
+          </View>
+        }
         ListEmptyComponent={
           <Empty
             emoji="📋"
@@ -38,7 +43,7 @@ export default function MyListsScreen() {
         onRefresh={refetch}
         refreshing={isRefetching}
       />
-      <Fab ref={tourAddList} onPress={() => router.push('/list/form')} testID="add-list" />
+      <Fab ref={tourAddList} onPress={() => router.push('/list/form')} testID="add-list" bottom={96} />
     </Page>
   );
 }

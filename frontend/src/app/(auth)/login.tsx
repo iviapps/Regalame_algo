@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text } from 'react-native';
 import { Link } from 'expo-router';
 import { useAuth } from '@/lib/auth';
 import { Button, ErrorText, Field, Page } from '@/components/ui';
-import { colors, font, space } from '@/theme';
+import { AuthHero } from '@/components/AuthHero';
+import { colors, space } from '@/theme';
 
 export default function LoginScreen() {
   const { signIn } = useAuth();
@@ -28,11 +29,7 @@ export default function LoginScreen() {
     <Page>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-          <View style={styles.hero}>
-            <Text style={styles.logo}>🎁</Text>
-            <Text style={font.title}>Make A Wish</Text>
-            <Text style={[font.small, { textAlign: 'center' }]}>Tus deseos, en un solo sitio, para quien tú quieras.</Text>
-          </View>
+          <AuthHero title="Make A Wish" subtitle="Tus deseos, en un solo sitio, para quien tú quieras." />
           <ErrorText message={error} />
           <Field label="Email o usuario" value={login} onChangeText={setLogin} autoCapitalize="none" autoComplete="username" textContentType="username" />
           <Field label="Contraseña" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" onSubmitEditing={submit} />
@@ -50,9 +47,7 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, justifyContent: 'center', padding: space.xl },
-  hero: { alignItems: 'center', gap: space.sm, marginBottom: space.xxl },
-  logo: { fontSize: 64 },
+  container: { flexGrow: 1, justifyContent: 'center', padding: space.xl, gap: space.xs },
   footer: { textAlign: 'center', marginTop: space.xl, color: colors.muted },
   link: { color: colors.primary, fontWeight: '700' },
 });

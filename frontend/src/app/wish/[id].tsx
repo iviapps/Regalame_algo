@@ -1,12 +1,14 @@
+import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { api } from '@/lib/api';
+import { LinearGradient } from 'expo-linear-gradient';
+import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { confirm } from '@/lib/confirm';
 import { formatPrice, priorityLabel } from '@/lib/format';
-import { Button, Chip, ErrorText, Loading, Page } from '@/components/ui';
+import { Badge, Button, Chip, Dialog, Empty, ErrorText, Loading, Page } from '@/components/ui';
 import { colors, font, MAX_WIDTH, radius, shadow, space } from '@/theme';
 
 export default function WishDetailScreen() {
@@ -14,7 +16,10 @@ export default function WishDetailScreen() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const { width } = useWindowDimensions();
-  const imageWidth = Math.min(width, MAX_WIDTH);
+  const imageWidth = Math.min(width, MAX_WIDTH) - space.lg * 2;
+  const [page, setPage] = useState(0);
+  // Avisos tras pulsar «Lo regalo yo»: reservado o ya no disponible.
+  const [dialog, setDialog] = useState<'reserved' | 'taken' | null>(null);
 
   const { data: wish, isPending, error } = useQuery({ queryKey: ['wish', id], queryFn: () => api.wishes.get(id) });
   const isOwner = wish?.ownerId === user?.id;
@@ -32,19 +37,44 @@ export default function WishDetailScreen() {
 
   const refreshWish = () =>
     Promise.all([queryClient.invalidateQueries({ queryKey: ['wish', id] }), queryClient.invalidateQueries({ queryKey: ['wishes'] })]);
-  const reserve = useMutation({ mutationFn: () => api.wishes.reserve(id), onSuccess: refreshWish });
+  const reserve = useMutation({
+    mutationFn: () => api.wishes.reserve(id),
+    onSuccess: async () => {
+      await refreshWish();
+      setDialog('reserved');
+    },
+    onError: async (e) => {
+      // 409: otra persona lo reservó mientras lo mirabas.
+      if (e instanceof ApiError && e.status === 409) {
+        await refreshWish();
+        setDialog('taken');
+      }
+    },
+  });
   const unreserve = useMutation({ mutationFn: () => api.wishes.unreserve(id), onSuccess: refreshWish });
   const favorite = useMutation({
     mutationFn: (on: boolean) => (on ? api.wishes.favorite(id) : api.wishes.unfavorite(id)),
     onSuccess: refreshWish,
   });
-  const giftError = reserve.error?.message ?? unreserve.error?.message ?? favorite.error?.message;
+  const reserveError = reserve.error instanceof ApiError && reserve.error.status === 409 ? null : reserve.error?.message;
+  const giftError = reserveError ?? unreserve.error?.message ?? favorite.error?.message;
 
   if (isPending) return <Loading />;
-  if (!wish) return <ErrorText message={error?.message ?? 'No encontrado'} />;
+  if (!wish)
+    return (
+      <Page>
+        <Empty
+          emoji="🎁"
+          title="Este deseo ya no está disponible"
+          text={error instanceof ApiError && error.status === 404 ? 'Puede que lo hayan borrado o que ya no lo compartan contigo.' : error?.message}
+          action={<Button title="Ver otros deseos" onPress={() => router.back()} />}
+        />
+      </Page>
+    );
 
   const price = formatPrice(wish.price, wish.currency);
   const lists = myLists.filter((l) => wish.listIds.includes(l.id));
+  const imageHeight = imageWidth * 0.82;
 
   return (
     <Page>
@@ -60,135 +90,179 @@ export default function WishDetailScreen() {
             : undefined,
         }}
       />
-      <ScrollView contentContainerStyle={{ paddingBottom: space.xxl }}>
-        {wish.images.length > 0 ? (
-          <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
-            {wish.images.map((img) => (
-              <Image key={img.id} source={img.url} style={{ width: imageWidth, height: imageWidth * 0.85 }} contentFit="cover" />
-            ))}
-          </ScrollView>
-        ) : (
-          <View style={[styles.placeholder, { height: imageWidth * 0.5 }]}>
-            <Text style={{ fontSize: 64 }}>🎁</Text>
-          </View>
-        )}
-
-        <View style={styles.body}>
-          <Text style={font.title}>{wish.title}</Text>
-          <View style={styles.row}>
-            {price ? <Text style={styles.price}>{price}</Text> : null}
-            <Text style={styles.stars}>{priorityLabel[wish.priority]}</Text>
-          </View>
-          {wish.status !== 'Wished' ? <Text style={styles.status}>{wish.status === 'Received' ? '✓ Ya lo recibió' : 'Archivado'}</Text> : null}
-
-          {wish.description ? <Text style={[font.body, { lineHeight: 22 }]}>{wish.description}</Text> : null}
-
-          {wish.notes ? (
-            <View style={styles.notes}>
-              <Text style={styles.sectionLabel}>Detalles</Text>
-              <Text style={font.body}>{wish.notes}</Text>
-            </View>
-          ) : null}
-
-          {wish.links.length > 0 ? (
-            <View style={{ gap: space.sm }}>
-              <Text style={styles.sectionLabel}>Dónde comprarlo</Text>
-              {wish.links.map((link) => (
-                <Pressable key={link.id} style={styles.link} onPress={() => Linking.openURL(link.url)} accessibilityRole="link">
-                  <Text style={styles.linkStore} numberOfLines={1}>
-                    🛒 {link.store ?? link.url}
-                  </Text>
-                  {link.price != null ? <Text style={styles.linkPrice}>{formatPrice(link.price, wish.currency)}</Text> : null}
-                  <Text style={{ color: colors.primary }}>›</Text>
-                </Pressable>
+      <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl, gap: space.lg }}>
+        <View style={[styles.imageBox, { height: imageHeight }]}>
+          {wish.images.length > 0 ? (
+            <ScrollView
+              horizontal
+              pagingEnabled
+              showsHorizontalScrollIndicator={false}
+              onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / imageWidth))}
+              onScroll={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / imageWidth))}
+              scrollEventThrottle={100}
+            >
+              {wish.images.map((img) => (
+                <Image key={img.id} source={img.url} style={{ width: imageWidth, height: imageHeight }} contentFit="cover" />
+              ))}
+            </ScrollView>
+          ) : (
+            <LinearGradient colors={[colors.primaryTint, colors.primarySoft]} style={styles.placeholder}>
+              <Text style={{ fontSize: 80 }}>🎁</Text>
+            </LinearGradient>
+          )}
+          {wish.images.length > 1 ? (
+            <View style={styles.dots}>
+              {wish.images.map((img, i) => (
+                <View key={img.id} style={[styles.dot, i === page && styles.dotActive]} />
               ))}
             </View>
-          ) : null}
-
-          {wish.tags.length > 0 ? (
-            <View style={styles.wrap}>
-              {wish.tags.map((t) => (
-                <Chip key={t} label={`#${t}`} />
-              ))}
-            </View>
-          ) : null}
-
-          {!isOwner && wish.viewer ? (
-            <View style={{ gap: space.sm }}>
-              <ErrorText message={giftError} />
-              {wish.status === 'Wished' && !wish.viewer.isReservedByOther ? (
-                wish.viewer.isReservedByMe ? (
-                  <Button
-                    title="Ya no lo regalo yo"
-                    variant="secondary"
-                    loading={unreserve.isPending}
-                    onPress={() => unreserve.mutate()}
-                  />
-                ) : (
-                  <Button title="🎁 Lo regalo yo" loading={reserve.isPending} onPress={() => reserve.mutate()} />
-                )
-              ) : null}
-              {wish.viewer.isReservedByMe ? <Text style={styles.status}>Lo regalas tú. Nadie más lo sabe.</Text> : null}
-              {wish.viewer.isReservedByOther ? <Text style={font.small}>Otra persona ya lo regala.</Text> : null}
-              <Button
-                title={wish.viewer.isFavorite ? '★ Quitar de favoritos' : '☆ Guardar en favoritos'}
-                variant="secondary"
-                loading={favorite.isPending}
-                onPress={() => favorite.mutate(!wish.viewer?.isFavorite)}
-              />
-            </View>
-          ) : null}
-
-          {isOwner ? (
-            <>
-              <View style={{ gap: space.sm }}>
-                <Text style={styles.sectionLabel}>En tus listas</Text>
-                {lists.length ? (
-                  <View style={styles.wrap}>
-                    {lists.map((l) => (
-                      <Chip key={l.id} label={l.title} onPress={() => router.push(`/list/${l.id}`)} />
-                    ))}
-                  </View>
-                ) : (
-                  <Text style={font.small}>No está en ninguna lista: solo tú lo ves.</Text>
-                )}
-              </View>
-              <ErrorText message={remove.error?.message} />
-              <Button
-                title="Borrar deseo"
-                variant="danger"
-                loading={remove.isPending}
-                onPress={async () => {
-                  if (await confirm('¿Borrar este deseo?', 'Se quitará de todas tus listas.')) remove.mutate();
-                }}
-              />
-            </>
           ) : null}
         </View>
+
+        <View style={{ gap: space.sm }}>
+          <View style={styles.badges}>
+            <Badge label={priorityLabel[wish.priority]} tone="gold" />
+            {wish.status === 'Received' ? <Badge label="✓ Ya lo recibió" tone="success" /> : null}
+            {wish.status === 'Archived' ? <Badge label="Archivado" tone="dark" /> : null}
+            {wish.viewer?.isReservedByOther ? <Badge label="Reservado por otra persona" tone="dark" /> : null}
+          </View>
+          <Text style={font.title}>{wish.title}</Text>
+          {price ? <Text style={styles.price}>{price}</Text> : null}
+          {wish.description ? <Text style={[font.body, { color: colors.muted }]}>{wish.description}</Text> : null}
+        </View>
+
+        {!isOwner && wish.viewer ? (
+          <View style={{ gap: space.sm }}>
+            <ErrorText message={giftError} />
+            {wish.viewer.isReservedByMe ? (
+              <View style={styles.reservedBox}>
+                <Text style={styles.reservedTitle}>🎁 Lo regalas tú</Text>
+                <Text style={font.small}>Nadie más lo sabe, y menos quien lo pidió.</Text>
+              </View>
+            ) : null}
+            {wish.status === 'Wished' && !wish.viewer.isReservedByOther ? (
+              wish.viewer.isReservedByMe ? (
+                <Button title="Ya no lo regalo yo" variant="secondary" loading={unreserve.isPending} onPress={() => unreserve.mutate()} />
+              ) : (
+                <Button title="🎁 Lo regalo yo" loading={reserve.isPending} onPress={() => reserve.mutate()} testID="reserve" />
+              )
+            ) : null}
+            {wish.viewer.isReservedByOther ? (
+              <Text style={[font.small, { textAlign: 'center' }]}>Otra persona ya lo va a regalar. Elige otro deseo.</Text>
+            ) : null}
+            <Button
+              title={wish.viewer.isFavorite ? '♥ Quitar de favoritos' : '♡ Guardar en favoritos'}
+              variant="secondary"
+              loading={favorite.isPending}
+              onPress={() => favorite.mutate(!wish.viewer?.isFavorite)}
+            />
+          </View>
+        ) : null}
+
+        {wish.notes ? (
+          <View style={styles.block}>
+            <Text style={font.overline}>Detalles</Text>
+            <Text style={font.body}>{wish.notes}</Text>
+          </View>
+        ) : null}
+
+        {wish.links.length > 0 ? (
+          <View style={{ gap: space.sm }}>
+            <Text style={font.overline}>Dónde comprarlo</Text>
+            {wish.links.map((link) => (
+              <Pressable
+                key={link.id}
+                style={({ pressed }) => [styles.link, pressed && { opacity: 0.85 }]}
+                onPress={() => Linking.openURL(link.url)}
+                accessibilityRole="link"
+              >
+                <View style={styles.linkIcon}>
+                  <Text>🛒</Text>
+                </View>
+                <Text style={styles.linkStore} numberOfLines={1}>
+                  {link.store ?? link.url}
+                </Text>
+                {link.price != null ? <Text style={styles.linkPrice}>{formatPrice(link.price, wish.currency)}</Text> : null}
+                <Text style={styles.chevron}>›</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+
+        {wish.tags.length > 0 ? (
+          <View style={styles.wrap}>
+            {wish.tags.map((t) => (
+              <Chip key={t} label={`#${t}`} />
+            ))}
+          </View>
+        ) : null}
+
+        {isOwner ? (
+          <>
+            <View style={{ gap: space.sm }}>
+              <Text style={font.overline}>En tus listas</Text>
+              {lists.length ? (
+                <View style={styles.wrap}>
+                  {lists.map((l) => (
+                    <Chip key={l.id} label={l.title} onPress={() => router.push(`/list/${l.id}`)} />
+                  ))}
+                </View>
+              ) : (
+                <Text style={font.small}>No está en ninguna lista: solo tú lo ves.</Text>
+              )}
+            </View>
+            <ErrorText message={remove.error?.message} />
+            <Button title="Editar deseo" onPress={() => router.push({ pathname: '/wish/form', params: { id } })} />
+            <Button
+              title="Borrar deseo"
+              variant="danger"
+              loading={remove.isPending}
+              onPress={async () => {
+                if (await confirm('¿Borrar este deseo?', 'Se quitará de todas tus listas.')) remove.mutate();
+              }}
+            />
+          </>
+        ) : null}
       </ScrollView>
+
+      <Dialog
+        visible={dialog === 'reserved'}
+        emoji="🎉"
+        title="¡Deseo reservado!"
+        text="Lo regalas tú. Nadie más lo sabe, y quien lo pidió no verá quién se lo regala."
+        onClose={() => setDialog(null)}
+      >
+        <Button title="Ver otros deseos" onPress={() => { setDialog(null); router.back(); }} />
+        <Button title="Lo que vas a regalar" variant="secondary" onPress={() => { setDialog(null); router.push('/gifts'); }} />
+      </Dialog>
+      <Dialog
+        visible={dialog === 'taken'}
+        emoji="🎁"
+        title="Este deseo ya no está disponible"
+        text="Otra persona lo acaba de reservar. Echa un vistazo a sus otros deseos."
+        onClose={() => setDialog(null)}
+      >
+        <Button title="Ver otros deseos" onPress={() => { setDialog(null); router.back(); }} />
+      </Dialog>
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  placeholder: { backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  body: { padding: space.xl, gap: space.lg },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap' },
-  price: { fontSize: 24, fontWeight: '800', color: colors.primary },
-  stars: { color: colors.gold, fontWeight: '600' },
-  status: { color: colors.success, fontWeight: '700' },
-  notes: { backgroundColor: colors.card, padding: space.lg, borderRadius: radius.md, gap: space.xs },
-  sectionLabel: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
-  link: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    backgroundColor: colors.card,
-    padding: space.lg,
-    borderRadius: radius.md,
-    ...shadow,
-  },
-  linkStore: { flex: 1, fontSize: 16, fontWeight: '600', color: colors.text },
-  linkPrice: { fontWeight: '700', color: colors.primary },
+  imageBox: { borderRadius: radius.xl, overflow: 'hidden', backgroundColor: colors.surface, ...shadow },
+  placeholder: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  dots: { position: 'absolute', bottom: space.md, alignSelf: 'center', flexDirection: 'row', gap: 6 },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.6)' },
+  dotActive: { width: 20, backgroundColor: colors.white },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  price: { fontSize: 26, fontWeight: '800', color: colors.text },
+  reservedBox: { backgroundColor: colors.goldSoft, borderRadius: radius.md, padding: space.lg, gap: 2 },
+  reservedTitle: { fontSize: 16, fontWeight: '800', color: colors.gold },
+  block: { backgroundColor: colors.card, padding: space.lg, borderRadius: radius.lg, gap: space.xs, ...shadow },
+  link: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.card, padding: space.md, borderRadius: radius.lg, ...shadow },
+  linkIcon: { width: 40, height: 40, borderRadius: radius.sm, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
+  linkStore: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.heading },
+  linkPrice: { fontWeight: '800', color: colors.text },
+  chevron: { fontSize: 24, color: colors.muted },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });

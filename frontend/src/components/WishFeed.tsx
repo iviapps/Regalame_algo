@@ -1,9 +1,9 @@
 import type { ReactElement } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { api } from '@/lib/api';
-import { colors, space } from '@/theme';
+import { colors, space, TAB_BAR_SPACE } from '@/theme';
 import type { WishQuery } from '@/lib/types';
 import { WishCard } from './cards';
 import { Empty, ErrorText } from './ui';
@@ -14,11 +14,16 @@ export function WishFeed({
   header,
   emptyTitle = 'No hay deseos',
   emptyText,
+  emptyEmoji = '🎁',
+  bottomSpace = TAB_BAR_SPACE,
 }: {
   query: WishQuery;
   header?: ReactElement;
   emptyTitle?: string;
   emptyText?: string;
+  emptyEmoji?: string;
+  /** Espacio libre al final (barra de pestañas o barra de regalos). */
+  bottomSpace?: number;
 }) {
   const result = useInfiniteQuery({
     queryKey: ['wishes', query],
@@ -33,8 +38,14 @@ export function WishFeed({
     <FlatList
       data={items}
       keyExtractor={(w) => w.id}
-      renderItem={({ item }) => <WishCard wish={item} onPress={() => router.push(`/wish/${item.id}`)} />}
-      contentContainerStyle={{ padding: space.lg, paddingBottom: 100, flexGrow: 1 }}
+      numColumns={2}
+      columnWrapperStyle={{ gap: space.md }}
+      renderItem={({ item }) => (
+        <View style={{ flex: 1 / 2 }}>
+          <WishCard wish={item} onPress={() => router.push(`/wish/${item.id}`)} />
+        </View>
+      )}
+      contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: bottomSpace, gap: space.md, flexGrow: 1 }}
       ListHeaderComponent={
         <>
           {header}
@@ -42,7 +53,7 @@ export function WishFeed({
         </>
       }
       ListEmptyComponent={
-        result.isPending ? <ActivityIndicator color={colors.primary} /> : <Empty emoji="🎁" title={emptyTitle} text={emptyText} />
+        result.isPending ? <ActivityIndicator color={colors.primary} /> : <Empty emoji={emptyEmoji} title={emptyTitle} text={emptyText} />
       }
       ListFooterComponent={result.isFetchingNextPage ? <ActivityIndicator color={colors.primary} /> : undefined}
       onEndReached={() => result.hasNextPage && !result.isFetchingNextPage && result.fetchNextPage()}

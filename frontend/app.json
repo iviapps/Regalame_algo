@@ -35,6 +35,16 @@
       "expo-status-bar",
       "expo-secure-store",
       "expo-image"
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "d00563bc-0f34-4df4-a36d-c90f827ecc46"
+      }
+    }
   }
 }

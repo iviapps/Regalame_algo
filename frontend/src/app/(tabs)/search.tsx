@@ -3,8 +3,8 @@ import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 import { router } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import { Empty, ErrorText, Page } from '@/components/ui';
-import { colors, font, radius, shadow, space } from '@/theme';
+import { Avatar, Empty, ErrorText, Page, ScreenHeader } from '@/components/ui';
+import { colors, font, radius, shadow, space, TAB_BAR_SPACE } from '@/theme';
 import { useTourTarget } from '@/lib/tour';
 
 export default function SearchUsersScreen() {
@@ -27,10 +27,11 @@ export default function SearchUsersScreen() {
       <FlatList
         data={term.length >= 2 ? data : []}
         keyExtractor={(u) => u.id}
-        contentContainerStyle={{ padding: space.lg, flexGrow: 1 }}
+        contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: TAB_BAR_SPACE, flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View style={{ marginBottom: space.md }}>
+            <ScreenHeader title="Buscar amigos" subtitle="Encuentra a alguien y mira lo que le gustaría" />
             <TextInput
               ref={tourSearch}
               value={text}
@@ -45,13 +46,12 @@ export default function SearchUsersScreen() {
         }
         renderItem={({ item }) => (
           <Pressable style={styles.row} onPress={() => router.push(`/user/${item.username}`)}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{item.displayName.charAt(0).toUpperCase()}</Text>
-            </View>
-            <View>
+            <Avatar name={item.displayName} size={48} />
+            <View style={{ flex: 1 }}>
               <Text style={font.h2}>{item.displayName}</Text>
               <Text style={font.small}>@{item.username}</Text>
             </View>
+            <Text style={styles.chevron}>›</Text>
           </Pressable>
         )}
         ListEmptyComponent={
@@ -68,14 +68,13 @@ export default function SearchUsersScreen() {
 
 const styles = StyleSheet.create({
   search: {
-    height: 46,
+    height: 50,
     borderRadius: radius.pill,
     backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: space.lg,
+    paddingHorizontal: space.xl,
     fontSize: 15,
     color: colors.text,
+    ...shadow,
   },
   row: {
     flexDirection: 'row',
@@ -84,9 +83,8 @@ const styles = StyleSheet.create({
     padding: space.md,
     backgroundColor: colors.card,
     borderRadius: radius.lg,
-    marginBottom: space.sm,
+    marginBottom: space.md,
     ...shadow,
   },
-  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontSize: 20, fontWeight: '800', color: colors.primary },
+  chevron: { fontSize: 24, color: colors.muted },
 });

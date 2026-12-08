@@ -96,6 +96,8 @@ export type WishSort = 'newest' | 'oldest' | 'price_asc' | 'price_desc' | 'prior
 export interface WishQuery {
   listId?: string;
   favorites?: boolean;
+  /** Deseos de otros que vas a regalar tú. */
+  reservedByMe?: boolean;
   q?: string;
   minPrice?: number;
   maxPrice?: number;

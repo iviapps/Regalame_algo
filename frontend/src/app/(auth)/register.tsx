@@ -6,7 +6,8 @@ import { forgetInviteInUrl, inviteFromLink } from '@/lib/inviteLink';
 import { useAuth } from '@/lib/auth';
 import { api, ApiError } from '@/lib/api';
 import { Button, ErrorText, Field, Page } from '@/components/ui';
-import { colors, font, space } from '@/theme';
+import { AuthHero } from '@/components/AuthHero';
+import { colors, space } from '@/theme';
 
 export default function RegisterScreen() {
   const { signUp } = useAuth();
@@ -45,7 +46,7 @@ export default function RegisterScreen() {
     <Page>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-          <Text style={[font.title, { marginBottom: space.xl }]}>Crea tu cuenta ✨</Text>
+          <AuthHero title="Crea tu cuenta" subtitle="Guarda lo que te gustaría y compártelo con quien quieras." />
           <ErrorText message={error} />
           {linkProblem ? (
             <View style={styles.expired}>

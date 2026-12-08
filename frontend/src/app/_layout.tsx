@@ -50,7 +50,7 @@ function RootNavigator() {
       <Stack
         screenOptions={{
           headerTintColor: colors.primary,
-          headerTitleStyle: { color: colors.text, fontWeight: '700' },
+          headerTitleStyle: { color: colors.heading, fontWeight: '800' },
           headerStyle: { backgroundColor: colors.bg },
           headerShadowVisible: false,
           contentStyle: { backgroundColor: colors.bg },
@@ -76,6 +76,7 @@ function RootNavigator() {
           <Stack.Screen name="friends" options={{ title: 'Amigos' }} />
           <Stack.Screen name="invitations" options={{ title: 'Invitar' }} />
           <Stack.Screen name="favorites" options={{ title: 'Favoritos' }} />
+          <Stack.Screen name="gifts" options={{ title: 'Lo que vas a regalar' }} />
           <Stack.Screen name="circles" options={{ title: 'Círculos' }} />
           <Stack.Screen name="circle/[id]" options={{ title: 'Círculo' }} />
           <Stack.Screen name="list/access/[id]" options={{ title: 'Quién ve la lista' }} />

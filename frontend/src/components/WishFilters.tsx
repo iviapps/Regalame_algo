@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { colors, radius, space } from '@/theme';
+import { colors, radius, shadow, space } from '@/theme';
 import { parsePrice } from '@/lib/format';
 import type { WishPriority, WishQuery, WishSort } from '@/lib/types';
 import { Chip } from './ui';
@@ -64,7 +64,7 @@ export function WishFilters({
   const priceActive = value.minPrice != null || value.maxPrice != null;
 
   return (
-    <View style={{ gap: space.sm, marginBottom: space.md }}>
+    <View style={{ gap: space.md, marginBottom: space.sm }}>
       <TextInput
         value={text}
         onChangeText={setText}
@@ -78,8 +78,7 @@ export function WishFilters({
         {sorts.map((s) => (
           <Chip key={s.value} label={s.label} selected={currentSort === s.value} onPress={() => onChange({ ...value, sort: s.value })} />
         ))}
-      </ScrollView>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+        <View style={styles.divider} />
         {PRIORITIES.map((p) => (
           <Chip
             key={p.value}
@@ -116,16 +115,16 @@ export function WishFilters({
 
 const styles = StyleSheet.create({
   search: {
-    height: 44,
+    height: 50,
     borderRadius: radius.pill,
     backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: space.lg,
+    paddingHorizontal: space.xl,
     fontSize: 15,
     color: colors.text,
+    ...shadow,
   },
-  row: { gap: space.sm, paddingRight: space.lg },
+  row: { gap: space.sm, paddingRight: space.lg, alignItems: 'center' },
+  divider: { width: 1, height: 22, backgroundColor: colors.border, marginHorizontal: 2 },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   priceInput: { flex: 1 },
 });

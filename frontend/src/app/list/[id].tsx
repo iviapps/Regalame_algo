@@ -4,10 +4,11 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { visibilityInfo } from '@/lib/format';
-import { ErrorText, Fab, Loading, Page } from '@/components/ui';
+import { Avatar, Badge, Button, Empty, Fab, Loading, Page } from '@/components/ui';
+import { GiftsBar, GIFTS_BAR_SPACE } from '@/components/GiftsBar';
 import { WishFeed } from '@/components/WishFeed';
 import { WishFilters, type Filters } from '@/components/WishFilters';
-import { colors, font, radius, space } from '@/theme';
+import { colors, font, radius, shadow, space } from '@/theme';
 
 export default function ListDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -15,24 +16,39 @@ export default function ListDetailScreen() {
   const { data: list, isPending, error } = useQuery({ queryKey: ['lists', id], queryFn: () => api.lists.get(id) });
 
   if (isPending) return <Loading />;
-  if (!list) return <ErrorText message={error?.message ?? 'Lista no encontrada'} />;
+  if (!list)
+    return (
+      <Page>
+        <Empty
+          emoji="🔒"
+          title="Esta lista no está disponible"
+          text={error?.message ?? 'Puede que la hayan borrado o que ya no la compartan contigo.'}
+          action={<Button title="Volver" variant="secondary" onPress={() => router.back()} />}
+        />
+      </Page>
+    );
 
   const vis = visibilityInfo[list.visibility];
+  const firstName = list.owner.displayName.split(' ')[0];
   const header = (
-    <View style={{ gap: space.md }}>
+    <View style={{ gap: space.md, marginBottom: space.sm }}>
       <View style={styles.hero}>
-        <Text style={font.title}>{list.title}</Text>
         {!list.isOwner ? (
-          <Pressable onPress={() => router.push(`/user/${list.owner.username}`)}>
-            <Text style={styles.owner}>de {list.owner.displayName} · @{list.owner.username}</Text>
+          <Pressable style={styles.owner} onPress={() => router.push(`/user/${list.owner.username}`)} accessibilityRole="link">
+            <Avatar name={list.owner.displayName} size={40} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.ownerName}>{list.owner.displayName}</Text>
+              <Text style={font.small}>Estos son los deseos de {firstName}. Elige uno.</Text>
+            </View>
           </Pressable>
         ) : null}
+        <Text style={font.title}>{list.title}</Text>
         {list.description ? <Text style={font.body}>{list.description}</Text> : null}
         <View style={styles.meta}>
-          {list.isOwner ? <Text style={styles.badge}>{vis.icon} {vis.label}</Text> : null}
-          {list.occasion ? <Text style={styles.badge}>🎉 {list.occasion}</Text> : null}
-          {list.eventDate ? <Text style={styles.badge}>📅 {new Date(list.eventDate).toLocaleDateString('es-ES')}</Text> : null}
-          <Text style={styles.badge}>{list.wishCount} {list.wishCount === 1 ? 'deseo' : 'deseos'}</Text>
+          {list.isOwner ? <Badge label={`${vis.icon} ${vis.label}`} tone="gold" /> : null}
+          {list.occasion ? <Badge label={`🎉 ${list.occasion}`} tone="gold" /> : null}
+          {list.eventDate ? <Badge label={`📅 ${new Date(list.eventDate).toLocaleDateString('es-ES')}`} tone="gold" /> : null}
+          <Badge label={`${list.wishCount} ${list.wishCount === 1 ? 'deseo' : 'deseos'}`} tone="gold" />
         </View>
       </View>
       <WishFilters value={filters} onChange={setFilters} manualSort />
@@ -58,15 +74,16 @@ export default function ListDetailScreen() {
         header={header}
         emptyTitle="Lista vacía"
         emptyText={list.isOwner ? 'Pulsa + para añadir un deseo a esta lista.' : 'Todavía no ha añadido nada.'}
+        bottomSpace={GIFTS_BAR_SPACE}
       />
-      {list.isOwner ? <Fab onPress={() => router.push({ pathname: '/wish/form', params: { listId: id } })} /> : null}
+      {list.isOwner ? <Fab onPress={() => router.push({ pathname: '/wish/form', params: { listId: id } })} /> : <GiftsBar />}
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, gap: space.sm },
-  owner: { color: colors.primary, fontWeight: '600' },
-  meta: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  badge: { fontSize: 13, color: colors.text, backgroundColor: colors.primarySoft, paddingHorizontal: space.md, paddingVertical: 4, borderRadius: radius.pill, overflow: 'hidden' },
+  hero: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, gap: space.sm, ...shadow },
+  owner: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingBottom: space.sm, marginBottom: space.xs, borderBottomWidth: 1, borderBottomColor: colors.border },
+  ownerName: { fontSize: 15, fontWeight: '800', color: colors.heading },
+  meta: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.xs },
 });

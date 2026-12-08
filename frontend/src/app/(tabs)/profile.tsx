@@ -1,15 +1,18 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTourTarget } from '@/lib/tour';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { Button, ErrorText, Page } from '@/components/ui';
-import { colors, font, radius, space } from '@/theme';
+import { Avatar, Card, ErrorText, MenuRow, Page } from '@/components/ui';
+import { colors, gradient, radius, space, TAB_BAR_SPACE } from '@/theme';
 
 export default function ProfileScreen() {
   const tourFriends = useTourTarget('friends');
   const tourFavorites = useTourTarget('favorites');
+  const insets = useSafeAreaInsets();
   const { user, signOut, updateUser } = useAuth();
   const [error, setError] = useState<string | null>(null);
   if (!user) return null;
@@ -24,35 +27,53 @@ export default function ProfileScreen() {
 
   return (
     <Page>
-      <ScrollView contentContainerStyle={{ padding: space.xl, gap: space.lg }}>
-        <View style={styles.card}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{user.displayName.charAt(0).toUpperCase()}</Text>
-          </View>
-          <Text style={font.title}>{user.displayName}</Text>
-          <Text style={font.small}>@{user.username}</Text>
-          <Text style={font.small}>{user.email}</Text>
-        </View>
+      <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: insets.top + space.lg, gap: space.lg, paddingBottom: TAB_BAR_SPACE }}>
+        <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+          <Avatar name={user.displayName} size={76} inverted />
+          <Text style={styles.name}>{user.displayName}</Text>
+          <Text style={styles.handle}>@{user.username}</Text>
+          <Text style={styles.email}>{user.email}</Text>
+          {user.canInvite ? <Text style={styles.admin}>Admin · puedes invitar</Text> : null}
+        </LinearGradient>
         <ErrorText message={error} />
-        <View ref={tourFriends}>
-          <Button title="Amigos y solicitudes" variant="secondary" onPress={() => router.push('/friends')} />
-        </View>
-        {user.canInvite ? (
-          <Button title="Invitar a alguien" variant="secondary" onPress={() => router.push('/invitations')} testID="open-invitations" />
-        ) : null}
-        <Button title="Mis círculos" variant="secondary" onPress={() => router.push('/circles')} />
-        <View ref={tourFavorites}>
-          <Button title="Mis favoritos" variant="secondary" onPress={() => router.push('/favorites')} />
-        </View>
-        <Button title="Ver el recorrido otra vez" variant="secondary" onPress={replayTutorial} />
-        <Button title="Cerrar sesión" variant="danger" onPress={signOut} testID="logout" />
+
+        <Card>
+          <View ref={tourFriends}>
+            <MenuRow emoji="👥" label="Amigos y solicitudes" onPress={() => router.push('/friends')} />
+          </View>
+          <MenuRow emoji="🎁" label="Lo que vas a regalar" hint="Solo lo ves tú" onPress={() => router.push('/gifts')} />
+          <View ref={tourFavorites}>
+            <MenuRow emoji="❤️" label="Mis favoritos" onPress={() => router.push('/favorites')} />
+          </View>
+          <MenuRow emoji="⭕" label="Mis círculos" hint="Familia, trabajo… para decidir quién ve tus listas" onPress={() => router.push('/circles')} />
+          {user.canInvite ? (
+            <MenuRow emoji="💌" label="Invitar a alguien" onPress={() => router.push('/invitations')} testID="open-invitations" />
+          ) : null}
+        </Card>
+
+        <Card>
+          <MenuRow emoji="🧭" label="Ver el recorrido otra vez" onPress={replayTutorial} />
+          <MenuRow emoji="🚪" label="Cerrar sesión" onPress={signOut} danger testID="logout" />
+        </Card>
       </ScrollView>
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { alignItems: 'center', gap: space.xs, backgroundColor: colors.card, borderRadius: radius.lg, padding: space.xl },
-  avatar: { width: 84, height: 84, borderRadius: 42, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
-  avatarText: { fontSize: 36, fontWeight: '800', color: colors.primary },
+  hero: { alignItems: 'center', gap: 2, borderRadius: radius.xl, padding: space.xl, paddingTop: space.xxl },
+  name: { fontSize: 24, fontWeight: '800', color: colors.white, marginTop: space.sm },
+  handle: { fontSize: 15, color: 'rgba(255,255,255,0.9)', fontWeight: '600' },
+  email: { fontSize: 13, color: 'rgba(255,255,255,0.75)' },
+  admin: {
+    marginTop: space.sm,
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.white,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    paddingHorizontal: space.md,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+    overflow: 'hidden',
+  },
 });
