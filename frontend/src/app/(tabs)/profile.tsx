@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { router } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTourTarget } from '@/lib/tour';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { Avatar, Card, ErrorText, MenuRow, Page } from '@/components/ui';
-import { colors, gradient, radius, space, TAB_BAR_SPACE } from '@/theme';
+import { colors, fonts, radius, space, TAB_BAR_SPACE } from '@/theme';
 
 export default function ProfileScreen() {
   const tourFriends = useTourTarget('friends');
@@ -27,14 +27,16 @@ export default function ProfileScreen() {
 
   return (
     <Page>
-      <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: insets.top + space.lg, gap: space.lg, paddingBottom: TAB_BAR_SPACE }}>
-        <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+      <ScrollView contentContainerStyle={{ gap: space.lg, paddingBottom: TAB_BAR_SPACE }}>
+        <View style={[styles.hero, { paddingTop: insets.top + space.lg }]}>
+          <Text style={styles.heroTitle}>Mi perfil</Text>
           <Avatar name={user.displayName} size={76} inverted />
           <Text style={styles.name}>{user.displayName}</Text>
           <Text style={styles.handle}>@{user.username}</Text>
           <Text style={styles.email}>{user.email}</Text>
           {user.canInvite ? <Text style={styles.admin}>Admin · puedes invitar</Text> : null}
-        </LinearGradient>
+        </View>
+        <View style={{ paddingHorizontal: space.xl, gap: space.lg }}>
         <ErrorText message={error} />
 
         <Card>
@@ -55,22 +57,31 @@ export default function ProfileScreen() {
           <MenuRow emoji="🧭" label="Ver el recorrido otra vez" onPress={replayTutorial} />
           <MenuRow emoji="🚪" label="Cerrar sesión" onPress={signOut} danger testID="logout" />
         </Card>
+        </View>
       </ScrollView>
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', gap: 2, borderRadius: radius.xl, padding: space.xl, paddingTop: space.xxl },
-  name: { fontSize: 24, fontWeight: '800', color: colors.white, marginTop: space.sm },
-  handle: { fontSize: 15, color: 'rgba(255,255,255,0.9)', fontWeight: '600' },
-  email: { fontSize: 13, color: 'rgba(255,255,255,0.75)' },
+  hero: {
+    alignItems: 'center',
+    gap: 2,
+    backgroundColor: colors.primary,
+    borderBottomLeftRadius: radius.xl,
+    borderBottomRightRadius: radius.xl,
+    padding: space.xl,
+  },
+  heroTitle: { alignSelf: 'flex-start', fontSize: 20, fontFamily: fonts.title, color: colors.white, marginBottom: space.md },
+  name: { fontSize: 22, fontFamily: fonts.title, color: colors.white, marginTop: space.sm },
+  handle: { fontSize: 14, fontFamily: fonts.medium, color: colors.white },
+  email: { fontSize: 12, color: 'rgba(255,255,255,0.85)' },
   admin: {
     marginTop: space.sm,
     fontSize: 12,
-    fontWeight: '700',
-    color: colors.white,
-    backgroundColor: 'rgba(255,255,255,0.18)',
+    fontFamily: fonts.semibold,
+    color: colors.onAccent,
+    backgroundColor: colors.accent,
     paddingHorizontal: space.md,
     paddingVertical: 4,
     borderRadius: radius.pill,

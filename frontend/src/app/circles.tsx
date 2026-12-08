@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { router } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
@@ -74,7 +75,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: space.lg,
     borderRadius: radius.md,
-    backgroundColor: colors.card,
+    backgroundColor: colors.panel,
     borderWidth: 1,
     borderColor: colors.border,
   },

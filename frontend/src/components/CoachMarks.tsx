@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { router } from 'expo-router';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -115,7 +116,7 @@ const styles = StyleSheet.create({
     right: space.xl,
     maxWidth: 420,
     alignSelf: 'center',
-    backgroundColor: colors.card,
+    backgroundColor: colors.panel,
     borderRadius: radius.lg,
     padding: space.xl,
     gap: space.sm,

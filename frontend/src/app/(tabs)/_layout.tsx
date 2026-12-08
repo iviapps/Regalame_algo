@@ -1,10 +1,16 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
 import { colors, space } from '@/theme';
+import { Icon, type IconName } from '@/components/Icon';
 
-const ICONS: Record<string, string> = { index: '🎁', lists: '📋', search: '🔎', profile: '👤' };
+const ICONS: Record<string, [IconName, IconName]> = {
+  index: ['home-outline', 'home'],
+  lists: ['document-text-outline', 'document-text'],
+  search: ['search-outline', 'search'],
+  profile: ['person-outline', 'person'],
+};
 
-/** Barra de pestañas lila fija abajo, solo con iconos; la activa se marca con un círculo lima. */
+/** Barra de pestañas rosa fija abajo, solo con iconos de línea; la activa va rellena en rosa suave. */
 function IconTabBar({ state, descriptors, navigateToTab, insets }: BottomTabBarProps) {
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, space.sm) }]}>
@@ -22,9 +28,8 @@ function IconTabBar({ state, descriptors, navigateToTab, insets }: BottomTabBarP
             onPress={() => !focused && navigateToTab(route.key)}
             style={styles.item}
           >
-            <View style={[styles.iconWrap, focused && styles.iconActive]}>
-              <Text style={[styles.icon, !focused && { opacity: 0.8 }]}>{ICONS[route.name] ?? '•'}</Text>
-            </View>
+            <Icon name={ICONS[route.name]?.[focused ? 1 : 0] ?? 'ellipse-outline'} size={24} color={focused ? colors.accent : colors.white} />
+            {focused ? <View style={styles.dot} /> : null}
           </Pressable>
         );
       })}
@@ -53,11 +58,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.primary,
     paddingTop: space.sm,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
   },
-  item: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 52 },
-  iconWrap: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
-  iconActive: { backgroundColor: colors.accent },
-  icon: { fontSize: 22 },
+  item: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 48, gap: 4 },
+  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.accent },
 });

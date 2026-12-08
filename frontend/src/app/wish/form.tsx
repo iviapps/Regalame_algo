@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
@@ -7,7 +8,7 @@ import { api, ApiError } from '@/lib/api';
 import { parsePrice, priorityLabel } from '@/lib/format';
 import type { WishPriority, WishStatus } from '@/lib/types';
 import { Button, Chip, ErrorText, Field, Loading, Page } from '@/components/ui';
-import { colors, radius, space } from '@/theme';
+import { colors, radius, space, fonts } from '@/theme';
 
 type LinkRow = { url: string; price: string };
 
@@ -173,7 +174,7 @@ export default function WishFormScreen() {
                   value={importUrl}
                   onChangeText={setImportUrl}
                   placeholder="https://…"
-                  placeholderTextColor={colors.muted}
+                  placeholderTextColor={colors.cardMuted}
                   autoCapitalize="none"
                   keyboardType="url"
                   style={[styles.input, { flex: 1 }]}
@@ -207,7 +208,7 @@ export default function WishFormScreen() {
                   onChangeText={setImageInput}
                   onSubmitEditing={addImageFromInput}
                   placeholder="Enlace de una imagen (https://…)"
-                  placeholderTextColor={colors.muted}
+                  placeholderTextColor={colors.cardMuted}
                   autoCapitalize="none"
                   keyboardType="url"
                   style={[styles.input, { flex: 1 }, imageError || errors.imageUrls ? { borderColor: colors.danger } : null]}
@@ -241,7 +242,7 @@ export default function WishFormScreen() {
                 value={link.url}
                 onChangeText={(url) => setLinks((ls) => ls.map((l, j) => (j === i ? { ...l, url } : l)))}
                 placeholder="https://…"
-                placeholderTextColor={colors.muted}
+                placeholderTextColor={colors.cardMuted}
                 autoCapitalize="none"
                 keyboardType="url"
                 style={[styles.input, { flex: 1 }, errors[`links[${i}].Url`] && { borderColor: colors.danger }]}
@@ -250,7 +251,7 @@ export default function WishFormScreen() {
                 value={link.price}
                 onChangeText={(p) => setLinks((ls) => ls.map((l, j) => (j === i ? { ...l, price: p } : l)))}
                 placeholder="€"
-                placeholderTextColor={colors.muted}
+                placeholderTextColor={colors.cardMuted}
                 keyboardType="decimal-pad"
                 style={[styles.input, { width: 80 }]}
               />
@@ -294,24 +295,25 @@ export default function WishFormScreen() {
 
 const styles = StyleSheet.create({
   container: { padding: space.xl, paddingBottom: space.xxl * 2 },
-  importBox: { backgroundColor: colors.primaryTint, borderRadius: radius.lg, padding: space.lg, marginBottom: space.xl, gap: space.sm, borderWidth: 1, borderColor: colors.primarySoft },
-  importBtn: { minHeight: 52, paddingHorizontal: space.lg },
-  label: { fontSize: 13, fontWeight: '600', color: colors.text, marginBottom: space.sm },
+  importBox: { backgroundColor: colors.panel, borderRadius: radius.lg, padding: space.lg, marginBottom: space.xl, gap: space.sm },
+  importBtn: { minHeight: 46, paddingHorizontal: space.lg },
+  label: { fontSize: 14, fontFamily: fonts.medium, color: colors.accent, marginBottom: space.sm },
   hint: { fontSize: 13, color: colors.muted, marginBottom: space.md },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.lg },
   images: { gap: space.sm, marginBottom: space.lg, paddingTop: space.xs },
   thumb: { width: 96, height: 96, borderRadius: radius.md },
-  remove: { position: 'absolute', top: -6, right: -6, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.text, alignItems: 'center', justifyContent: 'center' },
+  remove: { position: 'absolute', top: -6, right: -6, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   removeText: { color: colors.white, fontSize: 12, fontWeight: '700' },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.sm },
   input: {
-    minHeight: 52,
-    borderWidth: 1.5,
-    borderColor: colors.border,
+    minHeight: 46,
+    borderWidth: 2,
+    borderColor: colors.surface,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
     paddingHorizontal: space.lg,
     fontSize: 15,
-    color: colors.text,
+    fontFamily: fonts.regular,
+    color: colors.cardText,
   },
 });

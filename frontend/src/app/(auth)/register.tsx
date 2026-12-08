@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { Link } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { forgetInviteInUrl, inviteFromLink } from '@/lib/inviteLink';

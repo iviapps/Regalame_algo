@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { Avatar, Fab, Page, ScreenHeader } from '@/components/ui';
+import { Fab, HeaderIcon, Page, ScreenHeader } from '@/components/ui';
+import { space } from '@/theme';
 import { WishFeed } from '@/components/WishFeed';
 import { WishFilters, type Filters } from '@/components/WishFilters';
 import { useTourTarget } from '@/lib/tour';
@@ -24,12 +25,14 @@ export default function MyWishesScreen() {
         header={
           <View>
             <ScreenHeader
-              title={`Hola, ${firstName} 👋`}
+              title={`Hola, ${firstName}`}
               subtitle="Esto es lo que te gustaría"
               right={
-                <Pressable onPress={() => router.push('/profile')} accessibilityLabel="Perfil" hitSlop={8}>
-                  <Avatar name={user?.displayName ?? '?'} size={46} />
-                </Pressable>
+                <View style={{ flexDirection: 'row', gap: space.xs }}>
+                  <HeaderIcon name="search" label="Buscar amigos" onPress={() => router.push('/search')} />
+                  <HeaderIcon name="star" label="Favoritos" onPress={() => router.push('/favorites')} />
+                  <HeaderIcon name="person" label="Perfil" onPress={() => router.push('/profile')} />
+                </View>
               }
             />
             <WishFilters value={filters} onChange={setFilters} tags={tags} />

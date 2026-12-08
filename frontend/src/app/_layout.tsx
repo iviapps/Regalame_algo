@@ -9,9 +9,24 @@ import { AuthProvider, useAuth } from '@/lib/auth';
 import { ApiError } from '@/lib/api';
 import { Loading } from '@/components/ui';
 import { CoachMarks } from '@/components/CoachMarks';
-import { colors } from '@/theme';
+import { colors, fonts } from '@/theme';
+import { useFonts } from 'expo-font';
+import { LeagueSpartan_600SemiBold } from '@expo-google-fonts/league-spartan/600SemiBold';
+import { LeagueSpartan_700Bold } from '@expo-google-fonts/league-spartan/700Bold';
+import { Poppins_400Regular } from '@expo-google-fonts/poppins/400Regular';
+import { Poppins_500Medium } from '@expo-google-fonts/poppins/500Medium';
+import { Poppins_600SemiBold } from '@expo-google-fonts/poppins/600SemiBold';
+import { Poppins_700Bold } from '@expo-google-fonts/poppins/700Bold';
 
 export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    LeagueSpartan_600SemiBold,
+    LeagueSpartan_700Bold,
+    Poppins_400Regular,
+    Poppins_500Medium,
+    Poppins_600SemiBold,
+    Poppins_700Bold,
+  });
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -24,6 +39,9 @@ export default function RootLayout() {
         },
       }),
   );
+
+  // Sin las fuentes cargadas el texto saltaría de tipografía; si fallan, seguimos con las del sistema.
+  if (!fontsLoaded && !fontError) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -50,7 +68,7 @@ function RootNavigator() {
       <Stack
         screenOptions={{
           headerTintColor: colors.accent,
-          headerTitleStyle: { color: colors.accent, fontWeight: '800' },
+          headerTitleStyle: { color: colors.primary, fontFamily: fonts.title, fontSize: 20 },
           headerStyle: { backgroundColor: colors.bg },
           headerShadowVisible: false,
           contentStyle: { backgroundColor: colors.bg },

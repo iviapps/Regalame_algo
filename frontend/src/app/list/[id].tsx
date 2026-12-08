@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
@@ -82,7 +83,7 @@ export default function ListDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  hero: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, gap: space.sm, ...shadow },
+  hero: { backgroundColor: colors.panel, borderRadius: radius.lg, padding: space.lg, gap: space.sm, ...shadow },
   owner: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingBottom: space.sm, marginBottom: space.xs, borderBottomWidth: 1, borderBottomColor: colors.border },
   ownerName: { fontSize: 15, fontWeight: '800', color: colors.heading },
   meta: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.xs },

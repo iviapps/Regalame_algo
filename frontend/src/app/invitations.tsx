@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
@@ -131,6 +132,6 @@ const styles = StyleSheet.create({
   created: { gap: space.sm, backgroundColor: colors.primarySoft, borderRadius: radius.lg, padding: space.lg },
   createdTitle: { fontWeight: '700', color: colors.text },
   link: { color: colors.primary, fontWeight: '600' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.card, borderRadius: radius.md, padding: space.md },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.panel, borderRadius: radius.md, padding: space.md },
   rowTitle: { fontWeight: '600', color: colors.text },
 });

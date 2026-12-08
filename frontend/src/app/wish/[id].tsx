@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Icon } from '@/components/Icon';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { confirm } from '@/lib/confirm';
@@ -106,9 +107,9 @@ export default function WishDetailScreen() {
               ))}
             </ScrollView>
           ) : (
-            <LinearGradient colors={[colors.primaryTint, colors.primarySoft]} style={styles.placeholder}>
-              <Text style={{ fontSize: 80 }}>🎁</Text>
-            </LinearGradient>
+            <View style={[styles.placeholder, { backgroundColor: colors.primary }]}>
+              <Icon name="gift-outline" size={80} color={colors.white} />
+            </View>
           )}
           {wish.images.length > 1 ? (
             <View style={styles.dots}>
@@ -249,17 +250,17 @@ export default function WishDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  imageBox: { borderRadius: radius.xl, overflow: 'hidden', backgroundColor: colors.surface, ...shadow },
+  imageBox: { borderRadius: radius.xl, overflow: 'hidden', backgroundColor: colors.panel },
   placeholder: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   dots: { position: 'absolute', bottom: space.md, alignSelf: 'center', flexDirection: 'row', gap: 6 },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.6)' },
   dotActive: { width: 20, backgroundColor: colors.white },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  price: { fontSize: 26, fontWeight: '800', color: colors.text },
+  price: { fontSize: 24, fontWeight: '700', color: colors.accent },
   reservedBox: { backgroundColor: colors.goldSoft, borderRadius: radius.md, padding: space.lg, gap: 2 },
   reservedTitle: { fontSize: 16, fontWeight: '800', color: colors.gold },
-  block: { backgroundColor: colors.card, padding: space.lg, borderRadius: radius.lg, gap: space.xs, ...shadow },
-  link: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.card, padding: space.md, borderRadius: radius.lg, ...shadow },
+  block: { backgroundColor: colors.panel, padding: space.lg, borderRadius: radius.lg, gap: space.xs, ...shadow },
+  link: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.panel, padding: space.md, borderRadius: radius.lg, ...shadow },
   linkIcon: { width: 40, height: 40, borderRadius: radius.sm, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
   linkStore: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.heading },
   linkPrice: { fontWeight: '800', color: colors.text },

@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import type { PublicUser } from '@/lib/types';
-import { colors, font, radius, shadow, space } from '@/theme';
+import { colors, font, fonts, radius, space } from '@/theme';
 import { Avatar } from './ui';
 
 /** Fila de persona: inicial, nombre y @usuario, con una acción opcional a la derecha. */
@@ -11,7 +12,7 @@ export function PersonRow({ user, action, onPress }: { user: PublicUser; action?
       <Avatar name={user.displayName} size={44} />
       <View style={{ flex: 1 }}>
         <Text style={styles.name} numberOfLines={1}>{user.displayName}</Text>
-        <Text style={font.small} numberOfLines={1}>@{user.username}</Text>
+        <Text style={styles.handle} numberOfLines={1}>@{user.username}</Text>
       </View>
       {action}
     </>
@@ -36,8 +37,8 @@ const styles = StyleSheet.create({
     padding: space.md,
     borderRadius: radius.lg,
     backgroundColor: colors.card,
-    ...shadow,
   },
-  name: { fontSize: 15, fontWeight: '700', color: colors.heading },
+  name: { fontSize: 15, fontFamily: fonts.semibold, color: colors.cardText },
+  handle: { fontSize: 12, fontFamily: fonts.regular, color: colors.cardMuted },
   section: { marginTop: space.lg, marginBottom: space.xs },
 });

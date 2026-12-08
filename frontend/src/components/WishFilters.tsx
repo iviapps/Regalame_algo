@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { colors, radius, shadow, space } from '@/theme';
+import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '@/components/Text';
+import { colors, fonts, radius, space } from '@/theme';
 import { parsePrice } from '@/lib/format';
 import type { WishPriority, WishQuery, WishSort } from '@/lib/types';
-import { Chip } from './ui';
+import { Chip, SearchBox } from './ui';
 
 const SORTS: { value: WishSort; label: string }[] = [
   { value: 'newest', label: 'Recientes' },
@@ -65,15 +66,7 @@ export function WishFilters({
 
   return (
     <View style={{ gap: space.md, marginBottom: space.sm }}>
-      <TextInput
-        value={text}
-        onChangeText={setText}
-        placeholder="🔍  Buscar deseos…"
-        placeholderTextColor={colors.muted}
-        style={styles.search}
-        returnKeyType="search"
-        accessibilityLabel="Buscar deseos"
-      />
+      <SearchBox value={text} onChangeText={setText} placeholder="Buscar deseos…" returnKeyType="search" accessibilityLabel="Buscar deseos" />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {sorts.map((s) => (
           <Chip key={s.value} label={s.label} selected={currentSort === s.value} onPress={() => onChange({ ...value, sort: s.value })} />
@@ -94,9 +87,9 @@ export function WishFilters({
       </ScrollView>
       {showPrice ? (
         <View style={styles.priceRow}>
-          <TextInput value={min} onChangeText={setMin} onBlur={applyPrice} onSubmitEditing={applyPrice} placeholder="Mín €" keyboardType="decimal-pad" style={[styles.search, styles.priceInput]} placeholderTextColor={colors.muted} />
+          <TextInput value={min} onChangeText={setMin} onBlur={applyPrice} onSubmitEditing={applyPrice} placeholder="Mín €" keyboardType="decimal-pad" style={[styles.search, styles.priceInput]} placeholderTextColor={colors.cardMuted} />
           <Text style={{ color: colors.muted }}>—</Text>
-          <TextInput value={max} onChangeText={setMax} onBlur={applyPrice} onSubmitEditing={applyPrice} placeholder="Máx €" keyboardType="decimal-pad" style={[styles.search, styles.priceInput]} placeholderTextColor={colors.muted} />
+          <TextInput value={max} onChangeText={setMax} onBlur={applyPrice} onSubmitEditing={applyPrice} placeholder="Máx €" keyboardType="decimal-pad" style={[styles.search, styles.priceInput]} placeholderTextColor={colors.cardMuted} />
           {priceActive ? (
             <Chip
               label="✕"
@@ -115,13 +108,13 @@ export function WishFilters({
 
 const styles = StyleSheet.create({
   search: {
-    height: 50,
+    height: 42,
     borderRadius: radius.pill,
-    backgroundColor: colors.card,
-    paddingHorizontal: space.xl,
-    fontSize: 15,
-    color: colors.text,
-    ...shadow,
+    backgroundColor: colors.surface,
+    paddingHorizontal: space.lg,
+    fontSize: 14,
+    fontFamily: fonts.regular,
+    color: colors.cardText,
   },
   row: { gap: space.sm, paddingRight: space.lg, alignItems: 'center' },
   divider: { width: 1, height: 22, backgroundColor: colors.border, marginHorizontal: 2 },

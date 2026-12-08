@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { router } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import { Avatar, Empty, ErrorText, Page, ScreenHeader } from '@/components/ui';
-import { colors, font, radius, shadow, space, TAB_BAR_SPACE } from '@/theme';
+import { Avatar, Empty, ErrorText, Page, ScreenHeader, SearchBox } from '@/components/ui';
+import { Icon } from '@/components/Icon';
+import { colors, fonts, radius, space, TAB_BAR_SPACE } from '@/theme';
 import { useTourTarget } from '@/lib/tour';
 
 export default function SearchUsersScreen() {
@@ -32,14 +34,12 @@ export default function SearchUsersScreen() {
         ListHeaderComponent={
           <View style={{ marginBottom: space.md }}>
             <ScreenHeader title="Buscar amigos" subtitle="Encuentra a alguien y mira lo que le gustaría" />
-            <TextInput
-              ref={tourSearch}
+            <SearchBox
+              inputRef={tourSearch}
               value={text}
               onChangeText={setText}
-              placeholder="🔍  Busca por @usuario o nombre"
-              placeholderTextColor={colors.muted}
+              placeholder="Busca por @usuario o nombre"
               autoCapitalize="none"
-              style={styles.search}
             />
             <ErrorText message={error?.message} />
           </View>
@@ -48,10 +48,10 @@ export default function SearchUsersScreen() {
           <Pressable style={styles.row} onPress={() => router.push(`/user/${item.username}`)}>
             <Avatar name={item.displayName} size={48} />
             <View style={{ flex: 1 }}>
-              <Text style={font.h2}>{item.displayName}</Text>
-              <Text style={font.small}>@{item.username}</Text>
+              <Text style={styles.name}>{item.displayName}</Text>
+              <Text style={styles.handle}>@{item.username}</Text>
             </View>
-            <Text style={styles.chevron}>›</Text>
+            <Icon name="chevron-forward" size={20} color={colors.primary} />
           </Pressable>
         )}
         ListEmptyComponent={
@@ -67,15 +67,6 @@ export default function SearchUsersScreen() {
 }
 
 const styles = StyleSheet.create({
-  search: {
-    height: 50,
-    borderRadius: radius.pill,
-    backgroundColor: colors.card,
-    paddingHorizontal: space.xl,
-    fontSize: 15,
-    color: colors.text,
-    ...shadow,
-  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -83,8 +74,8 @@ const styles = StyleSheet.create({
     padding: space.md,
     backgroundColor: colors.card,
     borderRadius: radius.lg,
-    marginBottom: space.md,
-    ...shadow,
+    marginBottom: space.sm,
   },
-  chevron: { fontSize: 24, color: colors.muted },
+  name: { fontSize: 15, fontFamily: fonts.semibold, color: colors.cardText },
+  handle: { fontSize: 12, fontFamily: fonts.regular, color: colors.cardMuted },
 });
