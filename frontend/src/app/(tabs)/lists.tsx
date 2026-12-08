@@ -43,7 +43,7 @@ export default function MyListsScreen() {
         onRefresh={refetch}
         refreshing={isRefetching}
       />
-      <Fab ref={tourAddList} onPress={() => router.push('/list/form')} testID="add-list" bottom={96} />
+      <Fab ref={tourAddList} onPress={() => router.push('/list/form')} testID="add-list" />
     </Page>
   );
 }

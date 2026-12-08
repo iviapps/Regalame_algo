@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl } from 'react-native';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { api } from '@/lib/api';
@@ -38,13 +38,7 @@ export function WishFeed({
     <FlatList
       data={items}
       keyExtractor={(w) => w.id}
-      numColumns={2}
-      columnWrapperStyle={{ gap: space.md }}
-      renderItem={({ item }) => (
-        <View style={{ flex: 1 / 2 }}>
-          <WishCard wish={item} onPress={() => router.push(`/wish/${item.id}`)} />
-        </View>
-      )}
+      renderItem={({ item }) => <WishCard wish={item} onPress={() => router.push(`/wish/${item.id}`)} />}
       contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: bottomSpace, gap: space.md, flexGrow: 1 }}
       ListHeaderComponent={
         <>

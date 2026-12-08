@@ -1,42 +1,33 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
-import { LinearGradient } from 'expo-linear-gradient';
-import { colors, gradient, MAX_WIDTH, radius, shadow, space } from '@/theme';
+import { colors, space } from '@/theme';
 
 const ICONS: Record<string, string> = { index: '🎁', lists: '📋', search: '🔎', profile: '👤' };
 
-/** Barra de pestañas flotante en forma de píldora; la pestaña activa se marca con el degradado. */
-function PillTabBar({ state, descriptors, navigateToTab, insets }: BottomTabBarProps) {
+/** Barra de pestañas lila fija abajo, solo con iconos; la activa se marca con un círculo lima. */
+function IconTabBar({ state, descriptors, navigateToTab, insets }: BottomTabBarProps) {
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom, space.md) }]}>
-      <View style={styles.bar}>
-        {state.routes.map((route, i) => {
-          const focused = state.index === i;
-          const { options } = descriptors[route.key];
-          const label = typeof options.title === 'string' ? options.title : route.name;
-          return (
-            <Pressable
-              key={route.key}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: focused }}
-              accessibilityLabel={label}
-              testID={`tab-${route.name}`}
-              onPress={() => !focused && navigateToTab(route.key)}
-              style={[styles.item, focused && styles.itemActive]}
-            >
-              {focused ? (
-                <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, styles.pill]} />
-              ) : null}
-              <Text style={[styles.icon, !focused && { opacity: 0.55 }]}>{ICONS[route.name] ?? '•'}</Text>
-              {focused ? (
-                <Text style={styles.label} numberOfLines={1}>
-                  {label}
-                </Text>
-              ) : null}
-            </Pressable>
-          );
-        })}
-      </View>
+    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, space.sm) }]}>
+      {state.routes.map((route, i) => {
+        const focused = state.index === i;
+        const { options } = descriptors[route.key];
+        const label = typeof options.title === 'string' ? options.title : route.name;
+        return (
+          <Pressable
+            key={route.key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: focused }}
+            accessibilityLabel={label}
+            testID={`tab-${route.name}`}
+            onPress={() => !focused && navigateToTab(route.key)}
+            style={styles.item}
+          >
+            <View style={[styles.iconWrap, focused && styles.iconActive]}>
+              <Text style={[styles.icon, !focused && { opacity: 0.8 }]}>{ICONS[route.name] ?? '•'}</Text>
+            </View>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -44,7 +35,7 @@ function PillTabBar({ state, descriptors, navigateToTab, insets }: BottomTabBarP
 export default function TabsLayout() {
   return (
     <Tabs
-      tabBar={(props) => <PillTabBar {...props} />}
+      tabBar={(props) => <IconTabBar {...props} />}
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
     >
       <Tabs.Screen name="index" options={{ title: 'Deseos' }} />
@@ -56,33 +47,17 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: space.lg },
   bar: {
-    width: '100%',
-    maxWidth: MAX_WIDTH - space.xl,
     flexDirection: 'row',
+    justifyContent: 'space-around',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: colors.card,
-    borderRadius: radius.pill,
-    padding: 6,
-    ...shadow,
-    shadowOpacity: 0.14,
-    elevation: 8,
+    backgroundColor: colors.primary,
+    paddingTop: space.sm,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
   },
-  item: {
-    height: 48,
-    minWidth: 48,
-    paddingHorizontal: space.md,
-    borderRadius: radius.pill,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    overflow: 'hidden',
-  },
-  itemActive: { paddingHorizontal: space.lg },
-  pill: { borderRadius: radius.pill },
-  icon: { fontSize: 20 },
-  label: { color: colors.white, fontWeight: '700', fontSize: 14 },
+  item: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 52 },
+  iconWrap: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+  iconActive: { backgroundColor: colors.accent },
+  icon: { fontSize: 22 },
 });

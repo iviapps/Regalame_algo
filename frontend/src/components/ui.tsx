@@ -10,13 +10,12 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, font, glow, gradient, radius, shadow, space, MAX_WIDTH } from '@/theme';
+import { colors, font, glow, radius, shadow, space, MAX_WIDTH } from '@/theme';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
-/** Botón en píldora. El principal lleva degradado y sombra rosada; el secundario, borde. */
+/** Botón en píldora. El principal va en lima (acción); el secundario, con borde. */
 export function Button({
   title,
   onPress,
@@ -55,25 +54,23 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         small && styles.buttonSmall,
-        variant === 'primary' ? glow : { backgroundColor: v.bg, borderColor: v.border, borderWidth: 1.5 },
+        { backgroundColor: v.bg, borderColor: v.border, borderWidth: 1.5 },
+        variant === 'primary' && glow,
         disabled && { opacity: 0.45 },
         pressed && { transform: [{ scale: 0.98 }], opacity: 0.92 },
         style,
       ]}
     >
-      {variant === 'primary' ? (
-        <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, styles.gradientFill]} />
-      ) : null}
       {label}
     </Pressable>
   );
 }
 
 const buttonVariants: Record<Variant, { bg: string; fg: string; border: string }> = {
-  primary: { bg: colors.primary, fg: colors.white, border: colors.primary },
-  secondary: { bg: colors.card, fg: colors.primary, border: colors.primary },
-  ghost: { bg: 'transparent', fg: colors.primary, border: 'transparent' },
-  danger: { bg: colors.card, fg: colors.danger, border: colors.danger },
+  primary: { bg: colors.accent, fg: colors.onAccent, border: colors.accent },
+  secondary: { bg: 'transparent', fg: colors.white, border: colors.white },
+  ghost: { bg: 'transparent', fg: colors.accent, border: 'transparent' },
+  danger: { bg: 'transparent', fg: colors.danger, border: colors.danger },
 };
 
 export function Field({ label, error, hint, style, onFocus, onBlur, ...props }: TextInputProps & { label: string; error?: string; hint?: string }) {
@@ -133,10 +130,10 @@ export function Badge({ label, tone = 'light' }: { label: string; tone?: BadgeTo
 }
 
 const badgeTones: Record<BadgeTone, { bg: string; fg: string }> = {
-  light: { bg: 'rgba(255,255,255,0.94)', fg: colors.primary },
+  light: { bg: colors.accent, fg: colors.onAccent },
   primary: { bg: colors.primary, fg: colors.white },
-  dark: { bg: 'rgba(43,27,31,0.72)', fg: colors.white },
-  gold: { bg: colors.goldSoft, fg: colors.gold },
+  dark: { bg: 'rgba(0,0,0,0.7)', fg: colors.white },
+  gold: { bg: colors.primary, fg: colors.white },
   success: { bg: colors.successSoft, fg: colors.success },
 };
 
@@ -204,7 +201,7 @@ export function Empty({ emoji, title, text, action }: { emoji: string; title: st
   );
 }
 
-/** Aviso centrado sobre la pantalla (deseo reservado, ya no disponible…). */
+/** Aviso en hoja inferior (deseo reservado, ya no disponible…), como en el kit de referencia. */
 export function Dialog({
   visible,
   emoji,
@@ -220,13 +217,14 @@ export function Dialog({
   onClose: () => void;
   children?: ReactNode;
 }) {
+  const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.overlay} onPress={onClose} accessibilityLabel="Cerrar">
-        <Pressable style={styles.dialog} onPress={() => {}}>
+        <Pressable style={[styles.dialog, { paddingBottom: insets.bottom + space.xl }]} onPress={() => {}}>
           <Illustration emoji={emoji} size={84} />
           <Text style={[font.title, { textAlign: 'center' }]}>{title}</Text>
-          {text ? <Text style={[font.body, { textAlign: 'center', color: colors.muted }]}>{text}</Text> : null}
+          {text ? <Text style={[font.body, { textAlign: 'center', color: 'rgba(255,255,255,0.88)' }]}>{text}</Text> : null}
           <View style={{ alignSelf: 'stretch', gap: space.sm, marginTop: space.sm }}>{children}</View>
         </Pressable>
       </Pressable>
@@ -305,7 +303,6 @@ export function Fab({
       onPress={onPress}
       style={({ pressed }) => [styles.fab, { bottom }, pressed && { transform: [{ scale: 0.95 }] }]}
     >
-      <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: 30 }]} />
       <Text style={styles.fabText}>{label}</Text>
     </Pressable>
   );
@@ -321,7 +318,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   buttonSmall: { minHeight: 38, paddingHorizontal: space.lg },
-  gradientFill: { borderRadius: radius.pill },
   buttonText: { fontSize: 16, fontWeight: '700', letterSpacing: 0.2 },
   buttonTextSmall: { fontSize: 14 },
   field: { gap: 6, marginBottom: space.md },
@@ -336,20 +332,20 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.text,
   },
-  inputFocused: { borderColor: colors.primary, backgroundColor: colors.card },
+  inputFocused: { borderColor: colors.accent, backgroundColor: colors.card },
   error: { color: colors.danger, fontSize: 13 },
   errorBox: { backgroundColor: colors.dangerSoft, padding: space.md, borderRadius: radius.md, marginBottom: space.md, overflow: 'hidden' },
   chip: {
     paddingHorizontal: space.lg,
     paddingVertical: 8,
     borderRadius: radius.pill,
-    backgroundColor: colors.card,
+    backgroundColor: 'transparent',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.white,
   },
-  chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
   chipText: { fontSize: 14, color: colors.text, fontWeight: '500' },
-  chipTextSelected: { color: colors.white, fontWeight: '700' },
+  chipTextSelected: { color: colors.onAccent, fontWeight: '700' },
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, alignSelf: 'flex-start' },
   badgeText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.2 },
   avatar: {
@@ -357,28 +353,29 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: colors.white,
+    borderColor: colors.primary,
   },
-  avatarText: { fontWeight: '800', color: colors.primary },
+  avatarText: { fontWeight: '800', color: colors.white },
   pageOuter: { flex: 1, backgroundColor: colors.bg, alignItems: 'center' },
   page: { flex: 1, width: '100%', maxWidth: MAX_WIDTH },
   screenHeader: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingBottom: space.lg },
   halo: { backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
   illustration: { backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', ...shadow },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xxl, gap: space.md },
-  overlay: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: space.xl },
+  overlay: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'flex-end' },
   dialog: {
     width: '100%',
-    maxWidth: 380,
-    backgroundColor: colors.card,
-    borderRadius: radius.xl,
+    maxWidth: MAX_WIDTH,
+    backgroundColor: colors.primary,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
     padding: space.xl,
     alignItems: 'center',
     gap: space.md,
     ...shadow,
   },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: 14 },
-  menuIcon: { width: 40, height: 40, borderRadius: radius.sm, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
+  menuIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   menuLabel: { fontSize: 16, fontWeight: '600', color: colors.text },
   chevron: { fontSize: 24, color: colors.muted, marginTop: -2 },
   card: { backgroundColor: colors.card, borderRadius: radius.lg, overflow: 'hidden', ...shadow },
@@ -390,7 +387,8 @@ const styles = StyleSheet.create({
     borderRadius: 30,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: colors.accent,
     ...glow,
   },
-  fabText: { color: colors.white, fontSize: 32, lineHeight: 34, fontWeight: '400' },
+  fabText: { color: colors.onAccent, fontSize: 32, lineHeight: 34, fontWeight: '500' },
 });

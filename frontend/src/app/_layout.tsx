@@ -28,7 +28,7 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <StatusBar style="dark" />
+        <StatusBar style="light" />
         <RootNavigator />
       </AuthProvider>
     </QueryClientProvider>
@@ -49,8 +49,8 @@ function RootNavigator() {
     <View style={{ flex: 1 }}>
       <Stack
         screenOptions={{
-          headerTintColor: colors.primary,
-          headerTitleStyle: { color: colors.heading, fontWeight: '800' },
+          headerTintColor: colors.accent,
+          headerTitleStyle: { color: colors.accent, fontWeight: '800' },
           headerStyle: { backgroundColor: colors.bg },
           headerShadowVisible: false,
           contentStyle: { backgroundColor: colors.bg },

@@ -1,6 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { colors, radius, shadow, space } from '@/theme';
 import { formatPrice, priorityStars, visibilityInfo } from '@/lib/format';
 import type { Wish, WishList } from '@/lib/types';
@@ -16,7 +15,7 @@ function wishBadge(wish: Wish): { label: string; tone: 'light' | 'dark' | 'gold'
   return { label: 'Disponible', tone: 'light' };
 }
 
-/** Tarjeta de deseo para la rejilla de 2 columnas: foto grande, etiqueta, nombre y precio. */
+/** Tarjeta de deseo en fila, como las del kit de referencia: texto a la izquierda y foto a la derecha. */
 export function WishCard({ wish, onPress }: { wish: Wish; onPress: () => void }) {
   const cover = wish.images[0]?.url;
   const price = formatPrice(wish.price, wish.currency);
@@ -26,43 +25,37 @@ export function WishCard({ wish, onPress }: { wish: Wish; onPress: () => void })
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [styles.wish, pressed && { transform: [{ scale: 0.98 }] }]}
+      style={({ pressed }) => [styles.wish, pressed && { opacity: 0.85 }]}
       accessibilityRole="button"
       accessibilityLabel={wish.title}
     >
-      <View style={styles.imageBox}>
-        {cover ? (
-          <Image source={cover} style={[styles.image, unavailable && { opacity: 0.55 }]} contentFit="cover" transition={150} />
-        ) : (
-          <LinearGradient colors={[colors.primaryTint, colors.primarySoft]} style={[styles.image, styles.placeholder]}>
-            <Text style={{ fontSize: 44 }}>🎁</Text>
-          </LinearGradient>
-        )}
-        {badge ? (
-          <View style={styles.badgeSpot}>
-            <Badge label={badge.label} tone={badge.tone} />
-          </View>
-        ) : null}
-        {wish.viewer?.isFavorite ? (
-          <View style={styles.heart}>
-            <Text style={{ fontSize: 13, color: colors.primary }}>♥</Text>
-          </View>
-        ) : null}
-      </View>
-      <View style={styles.info}>
+      <View style={styles.wishText}>
         <Text style={styles.title} numberOfLines={2}>
           {wish.title}
         </Text>
-        <View style={styles.row}>
-          <Text style={styles.price} numberOfLines={1}>
-            {price ?? ' '}
-          </Text>
-          <Text style={styles.stars}>{priorityStars[wish.priority]}</Text>
-        </View>
-        {store ? (
-          <Text style={styles.store} numberOfLines={1}>
-            {store}
-          </Text>
+        {price ? <Text style={styles.price}>{price}</Text> : null}
+        <Text style={styles.store} numberOfLines={1}>
+          {priorityStars[wish.priority]}
+          {store ? `  ·  ${store}` : ''}
+        </Text>
+        {badge ? (
+          <View style={{ marginTop: 4 }}>
+            <Badge label={badge.label} tone={badge.tone} />
+          </View>
+        ) : null}
+      </View>
+      <View style={styles.thumb}>
+        {cover ? (
+          <Image source={cover} style={[styles.image, unavailable && { opacity: 0.45 }]} contentFit="cover" transition={150} />
+        ) : (
+          <View style={[styles.image, styles.placeholder]}>
+            <Text style={{ fontSize: 36 }}>🎁</Text>
+          </View>
+        )}
+        {wish.viewer?.isFavorite ? (
+          <View style={styles.heart}>
+            <Text style={{ fontSize: 12, color: colors.onAccent }}>♥</Text>
+          </View>
         ) : null}
       </View>
     </Pressable>
@@ -81,9 +74,9 @@ export function ListCard({ list, onPress }: { list: WishList; onPress: () => voi
     >
       <View style={styles.mosaic}>
         {images.length === 0 ? (
-          <LinearGradient colors={[colors.primaryTint, colors.primarySoft]} style={[styles.mosaicFull, styles.placeholder]}>
+          <View style={[styles.mosaicFull, styles.placeholder]}>
             <Text style={{ fontSize: 40 }}>{list.occasion?.toLowerCase().includes('navidad') ? '🎄' : '🎁'}</Text>
-          </LinearGradient>
+          </View>
         ) : images.length === 1 ? (
           <Image source={images[0]} style={styles.mosaicFull} contentFit="cover" />
         ) : (
@@ -91,7 +84,7 @@ export function ListCard({ list, onPress }: { list: WishList; onPress: () => voi
         )}
         {list.isOwner ? (
           <View style={styles.badgeSpot}>
-            <Badge label={`${vis.icon} ${vis.label}`} tone="light" />
+            <Badge label={`${vis.icon} ${vis.label}`} tone="dark" />
           </View>
         ) : null}
       </View>
@@ -109,27 +102,35 @@ export function ListCard({ list, onPress }: { list: WishList; onPress: () => voi
 }
 
 const styles = StyleSheet.create({
-  wish: { flex: 1, backgroundColor: colors.card, borderRadius: radius.lg, padding: 8, ...shadow },
-  imageBox: { borderRadius: 16, overflow: 'hidden', aspectRatio: 1, backgroundColor: colors.surface },
+  wish: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    padding: 10,
+    paddingLeft: space.lg,
+    ...shadow,
+  },
+  wishText: { flex: 1, gap: 3 },
+  thumb: { width: 104, height: 104, borderRadius: 16, overflow: 'hidden', backgroundColor: colors.primarySoft },
   image: { width: '100%', height: '100%' },
-  placeholder: { alignItems: 'center', justifyContent: 'center' },
+  placeholder: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft },
   badgeSpot: { position: 'absolute', top: 8, left: 8, right: 8, flexDirection: 'row' },
   heart: {
     position: 'absolute',
-    top: 8,
-    right: 8,
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: 'rgba(255,255,255,0.94)',
+    top: 6,
+    right: 6,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
   info: { paddingHorizontal: 6, paddingTop: space.sm, paddingBottom: 4, gap: 2 },
-  title: { fontSize: 14, fontWeight: '700', color: colors.heading, lineHeight: 19 },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.xs },
-  price: { fontSize: 17, fontWeight: '800', color: colors.text, flexShrink: 1 },
-  stars: { color: colors.gold, fontSize: 11 },
+  title: { fontSize: 15, fontWeight: '700', color: colors.heading, lineHeight: 20 },
+  price: { fontSize: 17, fontWeight: '800', color: colors.accent },
   store: { fontSize: 12, color: colors.muted },
   list: { flex: 1, backgroundColor: colors.card, borderRadius: radius.lg, padding: 8, ...shadow },
   mosaic: {

@@ -38,7 +38,7 @@ export default function MyWishesScreen() {
         emptyTitle={filtering ? 'Nada con esos filtros' : 'Aún no tienes deseos'}
         emptyText={filtering ? 'Prueba a quitar algún filtro.' : 'Pulsa + para añadir lo primero que te gustaría.'}
       />
-      <Fab ref={tourAddWish} onPress={() => router.push('/wish/form')} testID="add-wish" bottom={96} />
+      <Fab ref={tourAddWish} onPress={() => router.push('/wish/form')} testID="add-wish" />
     </Page>
   );
 }
