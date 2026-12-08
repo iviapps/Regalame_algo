@@ -9,6 +9,10 @@
       "environment": "preview",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://makeawish-api.onrender.com",
+        "EXPO_PUBLIC_WEB_URL": "https://all-i-want-for-xmas.vercel.app"
       }
     },
     "production": {
