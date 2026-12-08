@@ -118,6 +118,9 @@ export const api = {
   auth: {
     register: (body: { email: string; username: string; displayName: string; password: string; inviteCode: string }) =>
       request<AuthResponse>('/api/auth/register', { method: 'POST', body: json(body) }),
+    /** ¿Sigue valiendo este enlace de invitación? (antes de rellenar el registro) */
+    checkInvitation: (code: string) =>
+      request<{ valid: boolean; message: string | null }>('/api/auth/invitation', { method: 'POST', body: json({ code }) }),
     login: (body: { login: string; password: string }) =>
       request<AuthResponse>('/api/auth/login', { method: 'POST', body: json(body) }),
     logout: async () => {

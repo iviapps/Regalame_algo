@@ -16,27 +16,29 @@ const STATUS: Record<Invitation['status'], string> = {
 };
 
 const date = (iso: string) => new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+const time = (iso: string) => new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 
 export default function InvitationsScreen() {
   const queryClient = useQueryClient();
-  const invitations = useQuery({ queryKey: ['invitations'], queryFn: api.invitations.list });
+  // Se refresca cada minuto para que las que caducan pasen solas a «Caducada».
+  const invitations = useQuery({ queryKey: ['invitations'], queryFn: api.invitations.list, refetchInterval: 60_000 });
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // El enlace solo existe ahora: el servidor no guarda el código, así que no se puede volver a ver.
-  const [created, setCreated] = useState<{ link: string; note: string | null } | null>(null);
+  const [created, setCreated] = useState<{ link: string; note: string | null; expiresAt: string } | null>(null);
   const [copied, setCopied] = useState(false);
 
   if (invitations.isPending) return <Loading />;
 
-  const create = async () => {
+  const create = async (forNote: string | null = note.trim() || null) => {
     setBusy(true);
     setError(null);
     setCopied(false);
     try {
-      const res = await api.invitations.create(note.trim() || null);
+      const res = await api.invitations.create(forNote);
       const link = inviteUrl(res.code) ?? res.code;
-      setCreated({ link, note: res.invitation.note });
+      setCreated({ link, note: res.invitation.note, expiresAt: res.invitation.expiresAt });
       setNote('');
       await queryClient.invalidateQueries({ queryKey: ['invitations'] });
     } catch (e) {
@@ -48,7 +50,7 @@ export default function InvitationsScreen() {
 
   const share = async () => {
     if (!created) return;
-    const message = `Te invito a Make A Wish 🎁 Crea tu cuenta con este enlace (sirve una sola vez): ${created.link}`;
+    const message = `Te invito a Make A Wish 🎁 Crea tu cuenta con este enlace antes de las ${time(created.expiresAt)} (caduca en 1 hora y sirve una sola vez): ${created.link}`;
     if (Platform.OS === 'web') {
       const nav = globalThis.navigator as Navigator | undefined;
       if (typeof nav?.share === 'function') {
@@ -77,17 +79,17 @@ export default function InvitationsScreen() {
     <Page>
       <ScrollView contentContainerStyle={{ padding: space.xl, gap: space.lg }}>
         <Text style={font.small}>
-          Cada enlace sirve para una sola persona y caduca en 7 días. Quien lo use pasa a ser tu amigo.
+          Cada enlace sirve para una sola persona y caduca en 1 hora. Quien lo use pasa a ser tu amigo.
         </Text>
         <Field label="¿Para quién? (opcional)" value={note} onChangeText={setNote} placeholder="Ej: Marta" maxLength={60} />
-        <Button title="Crear invitación" onPress={create} loading={busy} testID="create-invitation" />
+        <Button title="Crear invitación" onPress={() => create()} loading={busy} testID="create-invitation" />
         <ErrorText message={error} />
 
         {created ? (
           <View style={styles.created}>
             <Text style={styles.createdTitle}>Invitación{created.note ? ` para ${created.note}` : ''} lista</Text>
             <Text selectable style={styles.link} testID="invitation-link">{created.link}</Text>
-            <Text style={font.small}>Cópiala ahora: por seguridad no se guarda y no podrás volver a verla.</Text>
+            <Text style={font.small}>Caduca a las {time(created.expiresAt)}. Cópiala ahora: por seguridad no se guarda y no podrás volver a verla.</Text>
             <Button title={copied ? '¡Copiado!' : Platform.OS === 'web' ? 'Compartir o copiar' : 'Compartir'} onPress={share} />
           </View>
         ) : null}
@@ -103,12 +105,16 @@ export default function InvitationsScreen() {
                     {inv.status === 'used' && inv.usedByUsername
                       ? `Usada por @${inv.usedByUsername}`
                       : inv.status === 'pending'
-                        ? `Pendiente · caduca el ${date(inv.expiresAt)}`
-                        : `${STATUS[inv.status]} · creada el ${date(inv.createdAt)}`}
+                        ? `Pendiente · caduca a las ${time(inv.expiresAt)}`
+                        : inv.status === 'expired'
+                          ? `Caducada sin usar (${date(inv.expiresAt)}, ${time(inv.expiresAt)}). Crea otra.`
+                          : `${STATUS[inv.status]} · creada el ${date(inv.createdAt)}`}
                   </Text>
                 </View>
                 {inv.status === 'pending' ? (
                   <Button title="Anular" variant="secondary" onPress={() => revoke(inv)} />
+                ) : inv.status === 'expired' ? (
+                  <Button title="Crear otra" variant="secondary" onPress={() => create(inv.note)} disabled={busy} />
                 ) : null}
               </View>
             ))}

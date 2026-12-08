@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Link } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
 import { forgetInviteInUrl, inviteFromLink } from '@/lib/inviteLink';
 import { useAuth } from '@/lib/auth';
-import { ApiError } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import { Button, ErrorText, Field, Page } from '@/components/ui';
 import { colors, font, space } from '@/theme';
 
@@ -12,6 +13,14 @@ export default function RegisterScreen() {
   // Si llegó con un enlace de invitación, el código ya viene puesto y no hace falta enseñarlo.
   const fromLink = inviteFromLink();
   useEffect(forgetInviteInUrl, []);
+  // Avisamos nada más abrir el enlace si ya no vale (caducado, usado o anulado).
+  const check = useQuery({
+    queryKey: ['invitation-check', fromLink],
+    queryFn: () => api.auth.checkInvitation(fromLink!),
+    enabled: !!fromLink,
+    retry: false,
+  });
+  const linkProblem = check.data && !check.data.valid ? check.data.message : null;
   const [form, setForm] = useState({ displayName: '', username: '', email: '', password: '', inviteCode: fromLink ?? '' });
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +47,12 @@ export default function RegisterScreen() {
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
           <Text style={[font.title, { marginBottom: space.xl }]}>Crea tu cuenta ✨</Text>
           <ErrorText message={error} />
-          {fromLink && !errors.inviteCode ? (
+          {linkProblem ? (
+            <View style={styles.expired}>
+              <Text style={styles.expiredText}>⏰ {linkProblem}</Text>
+            </View>
+          ) : null}
+          {fromLink && !errors.inviteCode && !linkProblem ? (
             <Text style={styles.invited}>💌 Te han invitado. Crea tu cuenta para entrar.</Text>
           ) : (
             <Field label="Código de invitación" value={form.inviteCode} onChangeText={set('inviteCode')} error={errors.inviteCode?.[0]} autoCapitalize="none" autoCorrect={false} hint="Make A Wish es solo por invitación: pídele el enlace a quien te la recomendó." />
@@ -62,6 +76,8 @@ export default function RegisterScreen() {
 
 const styles = StyleSheet.create({
   container: { flexGrow: 1, justifyContent: 'center', padding: space.xl },
+  expired: { backgroundColor: '#FDECEC', borderRadius: 12, padding: space.md, marginBottom: space.lg },
+  expiredText: { color: colors.danger, fontWeight: '700' },
   invited: { color: colors.primary, fontWeight: '700', marginBottom: space.lg },
   footer: { textAlign: 'center', marginTop: space.xl, color: colors.muted },
   link: { color: colors.primary, fontWeight: '700' },

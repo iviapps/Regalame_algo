@@ -27,17 +27,19 @@ public sealed class AuthService(
         var email = req.Email.Trim().ToLowerInvariant();
         var username = req.Username.Trim().ToLowerInvariant();
         var now = clock.GetUtcNow();
-        var invalidCode = new ValidationException([new ValidationFailure(nameof(RegisterRequest.InviteCode), "La invitación no es válida o ya se usó.")]);
+        static ValidationException InvalidCode(string message) =>
+            new([new ValidationFailure(nameof(RegisterRequest.InviteCode), message)]);
 
         // 1) Código: antes de mirar usuarios, para no revelar a nadie sin invitación si un email existe.
         var isMaster = IsMasterCode(req.InviteCode);
         Invitation? invitation = null;
         if (!isMaster && !registration.Open)
         {
-            if (string.IsNullOrWhiteSpace(req.InviteCode)) throw invalidCode;
+            if (string.IsNullOrWhiteSpace(req.InviteCode))
+                throw InvalidCode("Make A Wish es solo por invitación: necesitas el enlace que te mande quien te invite.");
             var hash = InvitationService.Hash(req.InviteCode);
-            invitation = await db.Invitations.FirstOrDefaultAsync(
-                i => i.CodeHash == hash && i.UsedAt == null && i.RevokedAt == null && i.ExpiresAt > now, ct) ?? throw invalidCode;
+            invitation = await db.Invitations.FirstOrDefaultAsync(i => i.CodeHash == hash, ct);
+            if (InvitationService.Problem(invitation, now) is { } problem) throw InvalidCode(problem);
         }
 
         if (await db.Users.AnyAsync(u => u.Email == email, ct))
@@ -58,9 +60,9 @@ public sealed class AuthService(
         {
             // 2) Gastar la invitación de forma atómica: si dos personas la usan a la vez, solo una entra.
             var claimed = await db.Invitations
-                .Where(i => i.Id == invitation.Id && i.UsedAt == null && i.RevokedAt == null)
+                .Where(i => i.Id == invitation!.Id && i.UsedAt == null && i.RevokedAt == null && i.ExpiresAt > now)
                 .ExecuteUpdateAsync(s => s.SetProperty(i => i.UsedAt, now), ct);
-            if (claimed == 0) throw invalidCode;
+            if (claimed == 0) throw InvalidCode("Esta invitación ya se usó. Pide otra a quien te invitó.");
             invitation.UsedAt = now;
             invitation.UsedById = user.Id;
             // Quien te invita pasa a ser tu amigo directamente.

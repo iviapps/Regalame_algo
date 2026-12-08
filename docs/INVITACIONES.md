@@ -9,7 +9,7 @@ Make A Wish es **solo por invitación**. Nadie puede crear cuenta sin un enlace 
 | Pieza | Qué es | Dónde vive |
 |---|---|---|
 | **Código maestro** | Sirve para crear **tu** cuenta de admin (la que puede invitar). | Render → `Registration__InviteCode`. Nunca en el código ni en git. |
-| **Invitación** | Enlace personal para **una** persona. Sirve **una sola vez** y **caduca a los 7 días**. | Lo creas tú desde la app. En la base de datos solo se guarda su *hash*. |
+| **Invitación** | Enlace personal para **una** persona. Sirve **una sola vez** y **caduca a la hora**. | Lo creas tú desde la app. En la base de datos solo se guarda su *hash*. |
 
 - Quien entra con tu invitación pasa a ser **tu amigo** automáticamente.
 - Las cuentas creadas con invitación **no pueden invitar**: solo la cuenta creada con el código maestro.
@@ -45,9 +45,9 @@ En **Invitar a alguien → Tus invitaciones**:
 
 | Estado | Significado |
 |---|---|
-| **Pendiente** · caduca el… | Aún nadie la ha usado. Puedes **Anular**. |
+| **Pendiente** · caduca a las… | Aún nadie la ha usado. Puedes **Anular**. |
 | **Usada por @usuario** | Ya se ha registrado esa persona. El enlace ya no vale. |
-| **Caducada** | Pasaron 7 días sin usarse. |
+| **Caducada sin usar** | Pasó 1 hora sin usarse. Pulsa **Crear otra** y manda el enlace nuevo. |
 | **Anulada** | La anulaste tú. El enlace ya no vale. |
 
 Si mandaste un enlace a quien no era o crees que se ha reenviado: **Anular**.
@@ -63,7 +63,7 @@ El código maestro da permiso de admin a quien lo use. Cuando ya tengas tu cuent
 ## Por qué es seguro
 
 - **Un enlace, una persona:** si alguien lo reenvía, al segundo ya no le sirve. Si dos lo usan a la vez, solo entra uno.
-- **Caduca** a los 7 días y lo puedes **anular** antes.
+- **Caduca a la hora** y lo puedes **anular** antes. Si alguien abre un enlace caducado, la app se lo dice nada más abrirlo y le pide que te solicite otro.
 - **Solo se guarda el hash** del código (como con las contraseñas): ni con acceso a la base de datos se pueden usar los enlaces pendientes.
 - **El código va después de `#`:** el navegador no lo envía al servidor, así que no queda en los registros de Vercel. La app además lo borra de la barra de direcciones y del historial nada más abrirlo.
 - **Sin invitación no se revela nada:** el registro rechaza el código antes de comprobar si un email o usuario existe.
@@ -85,7 +85,7 @@ docker compose up -d --build
 1. Abre `http://localhost:8080` → **Crear cuenta** con el código `codigo-de-prueba-local` → eres admin.
 2. **Perfil → Invitar a alguien → Crear invitación**.
 3. Abre el enlace en una ventana privada y crea la segunda cuenta.
-4. Vuelve a abrir el mismo enlace: debe decir **"La invitación no es válida o ya se usó."**
+4. Vuelve a abrir el mismo enlace: debe decir **"Esta invitación ya se usó."**
 
 Con `REGISTRATION_OPEN=true` (valor por defecto en local) cualquiera se registra sin código y todas las cuentas pueden invitar: solo para desarrollo, **nunca en Render**.
 
@@ -93,7 +93,9 @@ Con `REGISTRATION_OPEN=true` (valor por defecto en local) cualquiera se registra
 
 | Síntoma | Causa probable |
 |---|---|
-| "La invitación no es válida o ya se usó." | Ya se usó, caducó, se anuló o el enlace llegó cortado. Crea otra. |
+| "Esta invitación ha caducado" | Pasó más de 1 hora. Crea otra desde **Invitar a alguien**. |
+| "Esta invitación ya se usó" / "se anuló" | Crea otra. |
+| "La invitación no es válida" | El enlace llegó cortado: cópialo entero. |
 | No veo **Invitar a alguien** en Perfil | Tu cuenta no se creó con el código maestro. |
 | El código maestro no funciona | La variable no está en Render, tiene espacios de más o Render aún no ha redesplegado. |
 | Error 429 al registrarse | Más de 10 registros en una hora desde la misma conexión. Espera una hora. |

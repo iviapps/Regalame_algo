@@ -23,6 +23,8 @@ public static class Endpoints
         var auth = api.MapGroup("/auth").WithTags("Auth").RequireRateLimiting(AuthRateLimit);
         auth.MapPost("/register", (RegisterRequest req, AuthService s, CancellationToken ct) => s.RegisterAsync(req, ct))
             .RequireRateLimiting(RegisterRateLimit);
+        // Comprueba un enlace de invitación (con límite de peticiones, como el resto de /auth).
+        auth.MapPost("/invitation", (CheckInvitationRequest req, InvitationService s, CancellationToken ct) => s.CheckAsync(req, ct));
         auth.MapPost("/login", (LoginRequest req, AuthService s, CancellationToken ct) => s.LoginAsync(req, ct));
         auth.MapPost("/refresh", (RefreshRequest req, AuthService s, CancellationToken ct) => s.RefreshAsync(req, ct));
         auth.MapPost("/logout", async (RefreshRequest req, AuthService s, CancellationToken ct) =>
