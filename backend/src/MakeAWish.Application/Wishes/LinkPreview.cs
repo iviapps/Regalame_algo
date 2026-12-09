@@ -51,8 +51,12 @@ public static partial class LinkPreviewParser
         var price = ParsePrice(Get("product:price:amount", "og:price:amount", "price") ?? ld.Price);
         var currency = NormalizeCurrency(Get("product:price:currency", "og:price:currency", "priceCurrency") ?? ld.Currency);
 
-        var image = Get("og:image:secure_url", "og:image", "twitter:image", "twitter:image:src");
-        var imageUrl = image is null ? null : Resolve(pageUrl, WebUtility.HtmlDecode(image));
+        // Foto: Open Graph / Twitter; si no, la del producto en JSON-LD, itemprop="image" o <link rel="image_src">.
+        var image = Get("og:image:secure_url", "og:image", "twitter:image", "twitter:image:src")
+            ?? ReadJsonLdImage(html)
+            ?? Get("image")
+            ?? (ImageSrcLink().Match(html) is { Success: true } link ? link.Groups[1].Value : null);
+        var imageUrl = image is null ? null : PreferHttps(Resolve(pageUrl, WebUtility.HtmlDecode(image)));
 
         var store = Get("og:site_name") is { } site ? Clean(site) : null;
         store ??= StoreFromHost(pageUrl);
@@ -79,6 +83,56 @@ public static partial class LinkPreviewParser
         }
         return result;
     }
+
+    /// <summary>Primera foto de un bloque JSON-LD (propiedad "image": texto, lista u objeto con "url").</summary>
+    internal static string? ReadJsonLdImage(string html)
+    {
+        foreach (Match script in JsonLd().Matches(html))
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(WebUtility.HtmlDecode(script.Groups[1].Value));
+                var found = FindImage(doc.RootElement, 0);
+                if (found is not null) return found;
+            }
+            catch (JsonException)
+            {
+                // Bloque mal formado: lo ignoramos.
+            }
+        }
+        return null;
+    }
+
+    private static string? FindImage(JsonElement el, int depth)
+    {
+        if (depth > 6) return null;
+        switch (el.ValueKind)
+        {
+            case JsonValueKind.String:
+                var s = el.GetString();
+                return string.IsNullOrWhiteSpace(s) ? null : s;
+            case JsonValueKind.Array:
+                foreach (var item in el.EnumerateArray())
+                {
+                    var r = FindImage(item, depth + 1);
+                    if (r is not null) return r;
+                }
+                return null;
+            case JsonValueKind.Object:
+                if (el.TryGetProperty("image", out var image) && FindImage(image, depth + 1) is { } img) return img;
+                if (el.TryGetProperty("url", out var url) && el.TryGetProperty("@type", out var t)
+                    && t.ValueKind == JsonValueKind.String && t.GetString() == "ImageObject")
+                    return FindImage(url, depth + 1);
+                if (el.TryGetProperty("@graph", out var graph)) return FindImage(graph, depth + 1);
+                return null;
+            default:
+                return null;
+        }
+    }
+
+    /// <summary>La app solo muestra fotos https: casi todas las tiendas sirven la misma foto por https.</summary>
+    private static string? PreferHttps(string? url) =>
+        url is not null && url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ? "https://" + url[7..] : url;
 
     /// <summary>Precio y moneda de un bloque JSON-LD tipo Product/Offer, si lo hay.</summary>
     internal static (string? Price, string? Currency) ReadJsonLdOffer(string html)
@@ -195,6 +249,9 @@ public static partial class LinkPreviewParser
 
     [GeneratedRegex("([\\w:.-]+)\\s*=\\s*[\"']([^\"']*)[\"']", RegexOptions.IgnoreCase)]
     private static partial Regex AttributePattern();
+
+    [GeneratedRegex("<link\\b[^>]*rel\\s*=\\s*[\"']image_src[\"'][^>]*href\\s*=\\s*[\"']([^\"']+)[\"']", RegexOptions.IgnoreCase)]
+    private static partial Regex ImageSrcLink();
 
     [GeneratedRegex("<title[^>]*>(.*?)</title>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
     private static partial Regex TitleTag();

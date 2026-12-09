@@ -1,5 +1,5 @@
 /**
- * Interfaz al estilo de Lizt (github.com/rodrigo2392/lizt-app, licencia MIT), con el rosa de Make A Wish:
+ * Interfaz de Make A Wish:
  * - fondo blanco y texto casi negro;
  * - cabecera de color con el título en blanco;
  * - botones en píldora (rellenos o con borde);
@@ -18,13 +18,13 @@ export const colors = {
   panel: '#F7F3F5',
   /** Fondo de los campos de texto. */
   surface: '#FFFFFF',
-  /** Fondo gris claro del buscador (como el de Lizt). */
+  /** Fondo gris claro del buscador. */
   input: '#EFEEF2',
   primary: '#E91E63',
   primaryDark: '#C2185B',
   primarySoft: '#FCE4EC',
   primaryTint: '#FCE4EC',
-  /** Color de acción (botones, activo): el mismo rosa, como en Lizt. */
+  /** Color de acción (botones, activo): el mismo rosa. */
   accent: '#E91E63',
   /** Texto sobre el color de acción. */
   onAccent: '#FFFFFF',

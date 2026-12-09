@@ -4,11 +4,11 @@ import { Text } from '@/components/Text';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { Icon } from '@/components/Icon';
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { confirm } from '@/lib/confirm';
-import { formatPrice, priorityLabel } from '@/lib/format';
+import { formatPrice, priorityLabel, wishAudience, visibilityInfo } from '@/lib/format';
 import { Badge, Button, Chip, Dialog, Empty, ErrorText, Loading, Page } from '@/components/ui';
 import { colors, font, MAX_WIDTH, radius, shadow, space } from '@/theme';
 
@@ -75,6 +75,7 @@ export default function WishDetailScreen() {
 
   const price = formatPrice(wish.price, wish.currency);
   const lists = myLists.filter((l) => wish.listIds.includes(l.id));
+  const audience = wishAudience(wish.listIds, myLists);
   const imageHeight = imageWidth * 0.82;
 
   return (
@@ -107,9 +108,7 @@ export default function WishDetailScreen() {
               ))}
             </ScrollView>
           ) : (
-            <View style={[styles.placeholder, { backgroundColor: colors.primary }]}>
-              <Icon name="gift-outline" size={80} color={colors.primary} />
-            </View>
+            <CategoryIcon category={wish.category} size={Math.min(imageHeight, 220)} rounded={false} style={{ width: imageWidth, height: Math.min(imageHeight, 320) }} />
           )}
           {wish.images.length > 1 ? (
             <View style={styles.dots}>
@@ -200,17 +199,20 @@ export default function WishDetailScreen() {
 
         {isOwner ? (
           <>
-            <View style={{ gap: space.sm }}>
-              <Text style={font.overline}>En tus listas</Text>
+            <View style={styles.audienceBox}>
+              <Text style={font.overline}>¿Quién lo ve?</Text>
+              <Text style={styles.audienceLabel}>
+                {audience.icon} {audience.label}
+              </Text>
+              <Text style={font.small}>{audience.help}</Text>
               {lists.length ? (
                 <View style={styles.wrap}>
                   {lists.map((l) => (
-                    <Chip key={l.id} label={l.title} onPress={() => router.push(`/list/${l.id}`)} />
+                    <Chip key={l.id} label={`${visibilityInfo[l.visibility].icon} ${l.title}`} onPress={() => router.push(`/list/${l.id}`)} />
                   ))}
                 </View>
-              ) : (
-                <Text style={font.small}>No está en ninguna lista: solo tú lo ves.</Text>
-              )}
+              ) : null}
+              <Text style={font.small}>Para cambiarlo, edita el deseo y elige en qué listas está, o cambia quién ve cada lista.</Text>
             </View>
             <ErrorText message={remove.error?.message} />
             <Button title="Editar deseo" onPress={() => router.push({ pathname: '/wish/form', params: { id } })} />
@@ -265,5 +267,7 @@ const styles = StyleSheet.create({
   linkStore: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.heading },
   linkPrice: { fontWeight: '800', color: colors.text },
   chevron: { fontSize: 24, color: colors.muted },
+  audienceBox: { gap: space.sm, backgroundColor: colors.panel, borderRadius: radius.lg, padding: space.lg },
+  audienceLabel: { fontSize: 17, fontWeight: '700', color: colors.text },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });

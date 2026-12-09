@@ -23,6 +23,11 @@ public class Wish
     public WishPriority Priority { get; set; } = WishPriority.Medium;
     public WishStatus Status { get; set; } = WishStatus.Wished;
     public List<string> Tags { get; set; } = [];
+    /// <summary>
+    /// Categoría (tecnologia, maquillaje, ropa…). La app la usa para dibujar un icono cuando el deseo no tiene foto.
+    /// El catálogo vive en el cliente; aquí solo se guarda la clave.
+    /// </summary>
+    public string? Category { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;

@@ -6,6 +6,7 @@ import { formatPrice, visibilityInfo } from '@/lib/format';
 import type { Wish, WishList } from '@/lib/types';
 import { Badge } from './ui';
 import { Icon } from './Icon';
+import { CategoryIcon } from './CategoryIcon';
 
 const priorityLabelShort = { High: 'Lo quiero mucho', Medium: 'Me gustaría', Low: 'Si sobra' } as const;
 
@@ -19,8 +20,9 @@ function wishBadge(wish: Wish): { label: string; tone: 'light' | 'dark' | 'gold'
   return { label: 'Disponible', tone: 'light' };
 }
 
-/** Fila de deseo al estilo Lizt: foto cuadrada a la izquierda, título en negrita, datos y flecha. */
-export function WishCard({ wish, onPress }: { wish: Wish; onPress: () => void }) {
+/** Fila de deseo: foto cuadrada a la izquierda, título en negrita, datos y flecha. */
+/** `audience`: quién lo ve (solo en tus deseos). */
+export function WishCard({ wish, onPress, audience }: { wish: Wish; onPress: () => void; audience?: { icon: string; label: string } }) {
   const cover = wish.images[0]?.url;
   const price = formatPrice(wish.price, wish.currency);
   const store = wish.links[0]?.store;
@@ -37,9 +39,7 @@ export function WishCard({ wish, onPress }: { wish: Wish; onPress: () => void })
         {cover ? (
           <Image source={cover} style={[styles.image, unavailable && { opacity: 0.45 }]} contentFit="cover" transition={150} />
         ) : (
-          <View style={[styles.image, styles.placeholder]}>
-            <Icon name="gift-outline" size={34} color={colors.primary} />
-          </View>
+          <CategoryIcon category={wish.category} size={THUMB} rounded={false} />
         )}
         {wish.viewer?.isFavorite ? (
           <View style={styles.star}>
@@ -57,13 +57,18 @@ export function WishCard({ wish, onPress }: { wish: Wish; onPress: () => void })
           {store ? ` · ${store}` : ''}
         </Text>
         {badge ? <Badge label={badge.label} tone={badge.tone} /> : null}
+        {audience ? (
+          <Text style={styles.audience} numberOfLines={1}>
+            {audience.icon} Lo ve: {audience.label}
+          </Text>
+        ) : null}
       </View>
       <Icon name="chevron-forward" size={24} color={colors.text} />
     </Pressable>
   );
 }
 
-/** Fila de lista al estilo Lizt: portada cuadrada (o mosaico de fotos), título y nº de deseos. */
+/** Fila de lista: portada cuadrada (o mosaico de fotos), título y nº de deseos. */
 export function ListCard({ list, onPress }: { list: WishList; onPress: () => void }) {
   const vis = visibilityInfo[list.visibility];
   const images = list.coverImageUrl ? [list.coverImageUrl] : list.previewImages;
@@ -132,4 +137,5 @@ const styles = StyleSheet.create({
   title: { fontSize: 15, fontFamily: fonts.bold, color: colors.text, lineHeight: 19 },
   price: { fontSize: 14, fontFamily: fonts.semibold, color: colors.primary },
   sub: { fontSize: 12, fontFamily: fonts.regular, color: colors.muted, flexShrink: 1 },
+  audience: { fontSize: 11, fontFamily: fonts.semibold, color: colors.text },
 });

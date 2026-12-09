@@ -7,7 +7,7 @@ import { EMOJI_ICON, Icon, type IconName } from './Icon';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
-/** Botón en píldora, como en Lizt: relleno en rosa o con borde rosa. */
+/** Botón en píldora: relleno en rosa o con borde rosa. */
 export function Button({
   title,
   onPress,
@@ -63,7 +63,7 @@ const buttonVariants: Record<Variant, { bg: string; fg: string; border: string }
   danger: { bg: 'transparent', fg: colors.danger, border: colors.danger },
 };
 
-/** Campo con etiqueta en negrita encima y borde gris claro, como en Lizt. */
+/** Campo con etiqueta en negrita encima y borde gris claro. */
 export function Field({ label, error, hint, style, onFocus, onBlur, ...props }: TextInputProps & { label: string; error?: string; hint?: string }) {
   const [focused, setFocused] = useState(false);
   return (
@@ -165,7 +165,7 @@ export function Page({ children, style, header }: { children: ReactNode; style?:
   );
 }
 
-/** Barra superior de color con el título en blanco (la "AppBar" de Lizt) y acciones a la derecha. */
+/** Barra superior de color con el título en blanco y acciones a la derecha. */
 export function ScreenHeader({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) {
   const insets = useSafeAreaInsets();
   const wide = useWide();

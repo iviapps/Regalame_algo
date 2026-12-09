@@ -61,6 +61,8 @@ export interface Wish {
   priority: WishPriority;
   status: WishStatus;
   tags: string[];
+  /** Clave de la categoría (ver lib/categories). Null en deseos antiguos. */
+  category: string | null;
   links: WishLink[];
   images: WishImage[];
   listIds: string[];
@@ -89,6 +91,7 @@ export interface WishInput {
   listIds?: string[];
   /** Enlaces https a fotos (de la tienda o de cualquier web). La app no aloja archivos. */
   imageUrls?: string[];
+  category?: string | null;
 }
 
 export type WishSort = 'newest' | 'oldest' | 'price_asc' | 'price_desc' | 'priority' | 'title' | 'manual';

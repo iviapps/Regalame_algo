@@ -14,7 +14,7 @@ const ICONS: Record<string, [IconName, IconName]> = {
 };
 
 /**
- * Móvil: barra blanca abajo, como en Lizt (iconos grises y el activo en rosa con una raya debajo).
+ * Móvil: barra blanca abajo (iconos grises y el activo en rosa con una raya debajo).
  * PC: menú lateral blanco con el logo arriba, icono + nombre, y el activo resaltado en rosa.
  */
 function AppTabBar({ state, descriptors, navigateToTab }: BottomTabBarProps) {

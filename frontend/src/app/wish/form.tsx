@@ -1,14 +1,17 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { api, ApiError } from '@/lib/api';
-import { parsePrice, priorityLabel } from '@/lib/format';
+import { parsePrice, priorityLabel, visibilityInfo, wishAudience } from '@/lib/format';
 import type { WishPriority, WishStatus } from '@/lib/types';
 import { Button, Chip, ErrorText, Field, Loading, Page } from '@/components/ui';
 import { colors, radius, space, fonts } from '@/theme';
+import { CategoryIcon } from '@/components/CategoryIcon';
+import { Icon } from '@/components/Icon';
+import { CATEGORIES, categoryOf, guessCategory } from '@/lib/categories';
 
 type LinkRow = { url: string; price: string };
 
@@ -38,10 +41,12 @@ export default function WishFormScreen() {
   const [tags, setTags] = useState('');
   const [links, setLinks] = useState<LinkRow[]>([]);
   const [listIds, setListIds] = useState<string[]>(listId ? [listId] : []);
-  // Las fotos son enlaces (la de la tienda o cualquier imagen de la web): la app no aloja archivos.
+  // La foto sale sola del enlace de la tienda; si no hay, se muestra el icono de la categoría.
   const [imageUrls, setImageUrls] = useState<string[]>([]);
-  const [imageInput, setImageInput] = useState('');
-  const [imageError, setImageError] = useState<string | null>(null);
+  // null = aún no la ha elegido: se usa la que adivinamos por el nombre y el enlace.
+  const [category, setCategory] = useState<string | null>(null);
+  const lastImported = useRef<string | null>(null);
+  const importTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [importUrl, setImportUrl] = useState('');
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
@@ -66,23 +71,17 @@ export default function WishFormScreen() {
     setLinks(existing.links.map((l) => ({ url: l.url, price: l.price?.toString() ?? '' })));
     setListIds(existing.listIds);
     setImageUrls(existing.images.map((i) => i.url));
+    setCategory(existing.category);
   }
+
+  const guessed = guessCategory(title, importedFrom, ...links.map((l) => l.url), importUrl);
+  const chosenCategory = category ?? guessed ?? 'otros';
+  const audience = wishAudience(listIds, myLists);
 
   if (editing && loadingWish) return <Loading />;
 
   const addImageUrl = (url: string) =>
     setImageUrls((urls) => (urls.includes(url) || urls.length >= MAX_IMAGES ? urls : [...urls, url]));
-
-  const addImageFromInput = () => {
-    const url = imageInput.trim();
-    if (!isHttpsUrl(url)) {
-      setImageError('Pega el enlace de una imagen que empiece por https://');
-      return;
-    }
-    setImageError(null);
-    addImageUrl(url);
-    setImageInput('');
-  };
 
   /** Añade el enlace a la lista de tiendas (en el primer hueco libre) si aún no está. */
   const addLink = (url: string, linkPrice: string) => {
@@ -94,8 +93,9 @@ export default function WishFormScreen() {
     });
   };
 
-  const importFromLink = async () => {
-    const url = importUrl.trim();
+  const importFromLink = async (raw = importUrl) => {
+    const url = raw.trim();
+    lastImported.current = url;
     setImporting(true);
     setImportError(null);
     try {
@@ -120,6 +120,14 @@ export default function WishFormScreen() {
     }
   };
 
+  /** Al pegar un enlace de tienda se rellena solo, sin tener que pulsar «Rellenar». */
+  const onImportUrlChange = (text: string) => {
+    setImportUrl(text);
+    if (importTimer.current) clearTimeout(importTimer.current);
+    const url = text.trim();
+    if (isHttpsUrl(url) && url !== lastImported.current) importTimer.current = setTimeout(() => void importFromLink(url), 600);
+  };
+
   const save = async () => {
     setBusy(true);
     setError(null);
@@ -135,6 +143,7 @@ export default function WishFormScreen() {
       links: links.filter((l) => l.url.trim()).map((l) => ({ url: l.url.trim(), price: parsePrice(l.price) })),
       listIds,
       imageUrls,
+      category: chosenCategory,
     };
     try {
       const saved = editing ? await api.wishes.update(id!, body) : await api.wishes.create(body);
@@ -168,59 +177,45 @@ export default function WishFormScreen() {
           {!editing || !existing?.links.length ? (
             <View style={styles.importBox}>
               <Text style={styles.label}>¿Lo has visto en una tienda?</Text>
-              <Text style={styles.hint}>Pega el enlace y rellenamos el nombre, el precio y la foto.</Text>
+              <Text style={styles.hint}>Pega el enlace y rellenamos solos el nombre, el precio y la foto.</Text>
               <View style={styles.linkRow}>
                 <TextInput
                   value={importUrl}
-                  onChangeText={setImportUrl}
+                  onChangeText={onImportUrlChange}
                   placeholder="https://…"
                   placeholderTextColor={colors.cardMuted}
                   autoCapitalize="none"
                   keyboardType="url"
                   style={[styles.input, { flex: 1 }]}
                 />
-                <Button title="Rellenar" variant="secondary" onPress={importFromLink} loading={importing} disabled={!importUrl.trim()} style={styles.importBtn} />
+                <Button title="Rellenar" variant="secondary" onPress={() => void importFromLink()} loading={importing} disabled={!importUrl.trim()} style={styles.importBtn} />
               </View>
               <ErrorText message={importError} />
               {importedFrom ? <Text style={styles.hint}>Datos tomados de {importedFrom}. Revísalos antes de guardar.</Text> : null}
             </View>
           ) : null}
 
-          {/* Imágenes: enlaces a fotos de la web */}
-          <Text style={styles.label}>Fotos</Text>
+          {/* Vista previa: la foto de la tienda o, si no hay, el icono de la categoría */}
+          <Text style={styles.label}>Vista previa</Text>
           {imageUrls.length ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.images}>
               {imageUrls.map((url) => (
                 <View key={url}>
                   <Image source={url} style={styles.thumb} contentFit="cover" />
-                  <Pressable style={styles.remove} onPress={() => setImageUrls((u) => u.filter((x) => x !== url))} accessibilityLabel="Quitar imagen">
+                  <Pressable style={styles.remove} onPress={() => setImageUrls((u) => u.filter((x) => x !== url))} accessibilityLabel="Quitar foto">
                     <Text style={styles.removeText}>✕</Text>
                   </Pressable>
                 </View>
               ))}
             </ScrollView>
-          ) : null}
-          {imageUrls.length < MAX_IMAGES ? (
-            <>
-              <View style={styles.linkRow}>
-                <TextInput
-                  value={imageInput}
-                  onChangeText={setImageInput}
-                  onSubmitEditing={addImageFromInput}
-                  placeholder="Enlace de una imagen (https://…)"
-                  placeholderTextColor={colors.cardMuted}
-                  autoCapitalize="none"
-                  keyboardType="url"
-                  style={[styles.input, { flex: 1 }, imageError || errors.imageUrls ? { borderColor: colors.danger } : null]}
-                  testID="wish-image-url"
-                />
-                <Button title="Añadir" variant="secondary" onPress={addImageFromInput} disabled={!imageInput.trim()} style={styles.importBtn} />
-              </View>
-              <Text style={styles.hint}>
-                {imageError ?? errors.imageUrls?.[0] ?? 'En la web de la tienda, mantén pulsada la foto (o clic derecho) y elige «Copiar dirección de la imagen».'}
+          ) : (
+            <View style={styles.previewRow}>
+              <CategoryIcon category={chosenCategory} size={72} />
+              <Text style={[styles.hint, { flex: 1, marginBottom: 0 }]}>
+                Sin foto: se verá el icono de «{categoryOf(chosenCategory).label}». Si pegas el enlace de la tienda, intentamos traer su foto.
               </Text>
-            </>
-          ) : null}
+            </View>
+          )}
 
           <Field label="¿Qué te gustaría?" value={title} onChangeText={setTitle} error={errors.title?.[0]} placeholder="Ej: Auriculares inalámbricos" testID="wish-title" />
           <Field label="Precio aproximado (€)" value={price} onChangeText={setPrice} error={errors.price?.[0]} keyboardType="decimal-pad" placeholder="Opcional" />
@@ -230,6 +225,26 @@ export default function WishFormScreen() {
             {(['High', 'Medium', 'Low'] as WishPriority[]).map((p) => (
               <Chip key={p} label={priorityLabel[p]} selected={priority === p} onPress={() => setPriority(p)} />
             ))}
+          </View>
+
+          <Text style={styles.label}>Categoría</Text>
+          <Text style={styles.hint}>{category ? 'Elige la que mejor encaje.' : guessed ? 'La hemos adivinado por el nombre; cámbiala si no es.' : 'Elige la que mejor encaje.'}</Text>
+          <View style={styles.wrap}>
+            {CATEGORIES.map((c) => {
+              const selected = chosenCategory === c.key;
+              return (
+                <Pressable
+                  key={c.key}
+                  onPress={() => setCategory(c.key)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  style={[styles.cat, selected && styles.catSelected]}
+                >
+                  <Icon name={c.icon} size={16} color={selected ? colors.white : colors.primary} />
+                  <Text style={[styles.catText, selected && { color: colors.white }]}>{c.label}</Text>
+                </Pressable>
+              );
+            })}
           </View>
 
           <Field label="Descripción" value={description} onChangeText={setDescription} error={errors.description?.[0]} multiline placeholder="Cuéntalo con tus palabras" />
@@ -264,16 +279,23 @@ export default function WishFormScreen() {
 
           <Field label="Etiquetas" value={tags} onChangeText={setTags} error={errors.tags?.[0]} autoCapitalize="none" placeholder="tecnología, libros…" hint="Separadas por comas. Te servirán para filtrar." />
 
-          <Text style={styles.label}>Añadir a mis listas</Text>
+          <Text style={styles.label}>¿Quién lo ve?</Text>
+          <Text style={styles.hint}>Un deseo lo ve quien puede ver alguna de sus listas. Si no lo pones en ninguna, solo lo ves tú.</Text>
           {myLists.length ? (
             <View style={styles.wrap}>
               {myLists.map((l) => (
-                <Chip key={l.id} label={l.title} selected={listIds.includes(l.id)} onPress={() => toggleList(l.id)} />
+                <Chip key={l.id} label={`${visibilityInfo[l.visibility].icon} ${l.title} · ${visibilityInfo[l.visibility].label}`} selected={listIds.includes(l.id)} onPress={() => toggleList(l.id)} />
               ))}
             </View>
           ) : (
-            <Text style={styles.hint}>Aún no tienes listas. Podrás añadirlo más tarde.</Text>
+            <Text style={styles.hint}>Aún no tienes listas: de momento solo lo verás tú. Crea una lista para compartirlo.</Text>
           )}
+          <View style={styles.audience}>
+            <Text style={styles.audienceTitle}>
+              {audience.icon} Lo verá: {audience.label}
+            </Text>
+            <Text style={[styles.hint, { marginBottom: 0 }]}>{audience.help}</Text>
+          </View>
 
           {editing ? (
             <>
@@ -302,6 +324,12 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.lg },
   images: { gap: space.sm, marginBottom: space.lg, paddingTop: space.xs },
   thumb: { width: 96, height: 96, borderRadius: radius.md },
+  audience: { backgroundColor: colors.panel, borderRadius: radius.md, padding: space.md, gap: 4, marginBottom: space.lg },
+  audienceTitle: { fontSize: 14, fontFamily: fonts.bold, color: colors.text },
+  previewRow: { flexDirection: 'row', alignItems: 'center', gap: space.lg, marginBottom: space.lg },
+  cat: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.primary },
+  catSelected: { backgroundColor: colors.primary },
+  catText: { fontSize: 12, fontFamily: fonts.medium, color: colors.primary },
   remove: { position: 'absolute', top: -6, right: -6, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   removeText: { color: colors.white, fontSize: 12, fontWeight: '700' },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.sm },

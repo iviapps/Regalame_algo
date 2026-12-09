@@ -137,4 +137,30 @@ public class LinkPreviewParserTests
     [InlineData("2606:4700:4700::1111")]
     public void Allows_public_addresses(string ip) =>
         Assert.True(SafeUrlFetcher.IsPublicAddress(IPAddress.Parse(ip)));
+
+    [Fact]
+    public void Takes_the_product_image_from_json_ld_when_there_is_no_open_graph()
+    {
+        const string html = """
+            <html><head><title>Camiseta</title>
+            <script type="application/ld+json">
+              {"@type":"Product","name":"Camiseta","image":["http://cdn.tienda.es/camiseta.jpg"],"offers":{"price":"19.99","priceCurrency":"EUR"}}
+            </script></head></html>
+            """;
+
+        var preview = LinkPreviewParser.Parse(html, Page);
+
+        // Se pasa a https: la app solo muestra fotos https.
+        Assert.Equal("https://cdn.tienda.es/camiseta.jpg", preview.ImageUrl);
+    }
+
+    [Fact]
+    public void Falls_back_to_link_image_src()
+    {
+        const string html = """<html><head><link rel="image_src" href="/fotos/1.jpg"></head></html>""";
+
+        var preview = LinkPreviewParser.Parse(html, Page);
+
+        Assert.Equal("https://www.tienda.es/fotos/1.jpg", preview.ImageUrl);
+    }
 }

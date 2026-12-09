@@ -193,6 +193,7 @@ public sealed class WishService(
         wish.Priority = req.Priority ?? wish.Priority;
         wish.Status = req.Status ?? wish.Status;
         wish.Tags = NormalizeTags(req.Tags);
+        wish.Category = NullIfBlank(req.Category)?.ToLowerInvariant();
 
         var position = 0;
         foreach (var link in req.Links ?? [])
@@ -277,6 +278,7 @@ public sealed class WishService(
     internal static WishDto ToDto(Wish w, Guid viewerId, WishViewerDto? viewer) => new(
         w.Id, w.OwnerId, w.Title, w.Description, w.Notes, w.Price, w.Currency, w.Priority, w.Status,
         w.Tags,
+        w.Category,
         w.Links.OrderBy(l => l.Position).Select(l => new WishLinkDto(l.Id, l.Url, l.Store, l.Price)).ToList(),
         w.Images.OrderBy(i => i.Position).Select(i => new WishImageDto(i.Id, i.Url)).ToList(),
         w.OwnerId == viewerId ? w.ListItems.Select(i => i.WishListId).ToList() : [],

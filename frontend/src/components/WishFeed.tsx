@@ -1,10 +1,11 @@
 import type { ReactElement } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, useWindowDimensions, View } from 'react-native';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { api } from '@/lib/api';
 import { colors, space, TAB_BAR_SPACE, WIDE } from '@/theme';
 import type { WishQuery } from '@/lib/types';
+import { wishAudience } from '@/lib/format';
 import { WishCard } from './cards';
 import { Empty, ErrorText } from './ui';
 
@@ -33,6 +34,8 @@ export function WishFeed({
   });
 
   const items = result.data?.pages.flatMap((p) => p.items) ?? [];
+  // Para tus deseos (viewer null) enseñamos quién los ve, según las listas en las que están.
+  const { data: myLists = [] } = useQuery({ queryKey: ['lists', 'mine'], queryFn: api.lists.mine });
   // En PC, dos columnas de filas para aprovechar el ancho.
   const columns = useWindowDimensions().width >= WIDE ? 2 : 1;
 
@@ -45,7 +48,11 @@ export function WishFeed({
       columnWrapperStyle={columns > 1 ? { gap: space.xl } : undefined}
       renderItem={({ item }) => (
         <View style={{ flex: 1 / columns }}>
-          <WishCard wish={item} onPress={() => router.push(`/wish/${item.id}`)} />
+          <WishCard
+            wish={item}
+            audience={item.viewer ? undefined : wishAudience(item.listIds, myLists)}
+            onPress={() => router.push(`/wish/${item.id}`)}
+          />
         </View>
       )}
       contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: bottomSpace, gap: space.xs, flexGrow: 1 }}

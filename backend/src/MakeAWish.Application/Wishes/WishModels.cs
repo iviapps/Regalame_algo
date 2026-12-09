@@ -17,6 +17,7 @@ public sealed record WishDto(
     WishPriority Priority,
     WishStatus Status,
     IReadOnlyList<string> Tags,
+    string? Category,
     IReadOnlyList<WishLinkDto> Links,
     IReadOnlyList<WishImageDto> Images,
     /// <summary>Listas del dueño en las que está. Vacío si quien mira no es el dueño.</summary>
@@ -49,7 +50,9 @@ public sealed record WishUpsertRequest(
     /// Enlaces https a fotos (de la tienda o de cualquier web). Si se envía, el deseo queda
     /// exactamente con estas; si es null, se conservan las que tenía.
     /// </summary>
-    IReadOnlyList<string>? ImageUrls = null);
+    IReadOnlyList<string>? ImageUrls = null,
+    /// <summary>Clave de la categoría (minúsculas, números y guiones). Null = sin categoría.</summary>
+    string? Category = null);
 
 public static class WishSort
 {
@@ -116,6 +119,8 @@ public sealed class WishUpsertValidator : AbstractValidator<WishUpsertRequest>
         RuleFor(x => x.ImageUrls).Must(l => l!.Count <= WishService.MaxImagesPerWish).When(x => x.ImageUrls is not null)
             .WithMessage($"Máximo {WishService.MaxImagesPerWish} imágenes.");
         // Solo https: evita contenido mixto en la web y enlaces raros (data:, javascript:, file:…).
+        RuleFor(x => x.Category).MaximumLength(32).Matches("^[a-z0-9-]+$").When(x => !string.IsNullOrWhiteSpace(x.Category))
+            .WithMessage("Categoría no válida.");
         RuleForEach(x => x.ImageUrls).NotEmpty().MaximumLength(2048).Must(BeHttpsUrl)
             .WithMessage("La imagen debe ser un enlace https válido.");
     }

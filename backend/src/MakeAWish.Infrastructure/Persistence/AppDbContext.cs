@@ -61,6 +61,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             e.Property(w => w.Title).HasMaxLength(120);
             e.Property(w => w.Description).HasMaxLength(2000);
             e.Property(w => w.Notes).HasMaxLength(500);
+            e.Property(w => w.Category).HasMaxLength(32);
             e.Property(w => w.Price).HasPrecision(12, 2);
             e.Property(w => w.Currency).HasMaxLength(3).IsFixedLength();
             e.HasOne(w => w.Owner).WithMany(u => u.Wishes).HasForeignKey(w => w.OwnerId).OnDelete(DeleteBehavior.Cascade);
