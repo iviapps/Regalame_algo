@@ -5,19 +5,30 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { api, ApiError } from '@/lib/api';
-import { parsePrice, priorityLabel, visibilityInfo, wishAudience } from '@/lib/format';
+import { parsePrice, priorityLabel } from '@/lib/format';
 import type { WishPriority, WishStatus } from '@/lib/types';
 import { Button, Chip, ErrorText, Field, Loading, Page } from '@/components/ui';
 import { colors, radius, space, fonts } from '@/theme';
 import { CategoryIcon } from '@/components/CategoryIcon';
-import { Icon } from '@/components/Icon';
 import { CATEGORIES, categoryOf, guessCategory } from '@/lib/categories';
+import { CategoryPicker } from '@/components/CategoryPicker';
+import { ListPicker } from '@/components/ListPicker';
 
 type LinkRow = { url: string; price: string };
 
 const MAX_IMAGES = 8;
 
 /** Solo enlaces https: la web se sirve por https y el servidor también lo exige. */
+/**
+ * La etiqueta sale sola de la categoría ("ordenadores", "maquillaje"…): no hay que escribirla.
+ * Se conservan las etiquetas que no son de categoría (las que tuviera de antes).
+ */
+function tagsWithCategory(previous: string, key: string): string[] {
+  const categoryTags = new Set(CATEGORIES.map((c) => c.label.toLowerCase()));
+  const kept = previous.split(',').map((t) => t.trim().toLowerCase()).filter((t) => t && !categoryTags.has(t));
+  return key === 'otros' ? kept : [categoryOf(key).label.toLowerCase(), ...kept].slice(0, 10);
+}
+
 const isHttpsUrl = (url: string) => /^https:\/\/[^\s/]+\.[^\s]+$/i.test(url.trim());
 
 export default function WishFormScreen() {
@@ -30,7 +41,6 @@ export default function WishFormScreen() {
     queryFn: () => api.wishes.get(id!),
     enabled: editing,
   });
-  const { data: myLists = [] } = useQuery({ queryKey: ['lists', 'mine'], queryFn: api.lists.mine });
 
   const [title, setTitle] = useState('');
   const [price, setPrice] = useState('');
@@ -76,7 +86,6 @@ export default function WishFormScreen() {
 
   const guessed = guessCategory(title, importedFrom, ...links.map((l) => l.url), importUrl);
   const chosenCategory = category ?? guessed ?? 'otros';
-  const audience = wishAudience(listIds, myLists);
 
   if (editing && loadingWish) return <Loading />;
 
@@ -139,7 +148,7 @@ export default function WishFormScreen() {
       status,
       description: description || null,
       notes: notes || null,
-      tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
+      tags: tagsWithCategory(tags, chosenCategory),
       links: links.filter((l) => l.url.trim()).map((l) => ({ url: l.url.trim(), price: parsePrice(l.price) })),
       listIds,
       imageUrls,
@@ -164,8 +173,6 @@ export default function WishFormScreen() {
       setBusy(false);
     }
   };
-
-  const toggleList = (lid: string) => setListIds((ids) => (ids.includes(lid) ? ids.filter((x) => x !== lid) : [...ids, lid]));
 
   return (
     <Page>
@@ -228,23 +235,17 @@ export default function WishFormScreen() {
           </View>
 
           <Text style={styles.label}>Categoría</Text>
-          <Text style={styles.hint}>{category ? 'Elige la que mejor encaje.' : guessed ? 'La hemos adivinado por el nombre; cámbiala si no es.' : 'Elige la que mejor encaje.'}</Text>
-          <View style={styles.wrap}>
-            {CATEGORIES.map((c) => {
-              const selected = chosenCategory === c.key;
-              return (
-                <Pressable
-                  key={c.key}
-                  onPress={() => setCategory(c.key)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  style={[styles.cat, selected && styles.catSelected]}
-                >
-                  <Icon name={c.icon} size={16} color={selected ? colors.white : colors.primary} />
-                  <Text style={[styles.catText, selected && { color: colors.white }]}>{c.label}</Text>
-                </Pressable>
-              );
-            })}
+          <Text style={styles.hint}>
+            {category || !guessed ? 'Decide el icono y la etiqueta para filtrar.' : `La hemos adivinado por el nombre: «${categoryOf(guessed).label}». Cámbiala si no es.`}
+          </Text>
+          <View style={{ marginBottom: space.lg }}>
+            <CategoryPicker value={chosenCategory} onChange={setCategory} />
+          </View>
+
+          <Text style={styles.label}>¿En qué lista va? (decide quién lo ve)</Text>
+          <Text style={styles.hint}>Lo ve quien puede ver alguna de sus listas. Si no marcas ninguna, solo lo ves tú.</Text>
+          <View style={{ marginBottom: space.lg }}>
+            <ListPicker selected={listIds} onChange={setListIds} />
           </View>
 
           <Field label="Descripción" value={description} onChangeText={setDescription} error={errors.description?.[0]} multiline placeholder="Cuéntalo con tus palabras" />
@@ -277,25 +278,6 @@ export default function WishFormScreen() {
           ))}
           {links.length < 10 ? <Button title="+ Añadir enlace" variant="ghost" onPress={() => setLinks((l) => [...l, { url: '', price: '' }])} style={{ alignSelf: 'flex-start' }} /> : null}
 
-          <Field label="Etiquetas" value={tags} onChangeText={setTags} error={errors.tags?.[0]} autoCapitalize="none" placeholder="tecnología, libros…" hint="Separadas por comas. Te servirán para filtrar." />
-
-          <Text style={styles.label}>¿Quién lo ve?</Text>
-          <Text style={styles.hint}>Un deseo lo ve quien puede ver alguna de sus listas. Si no lo pones en ninguna, solo lo ves tú.</Text>
-          {myLists.length ? (
-            <View style={styles.wrap}>
-              {myLists.map((l) => (
-                <Chip key={l.id} label={`${visibilityInfo[l.visibility].icon} ${l.title} · ${visibilityInfo[l.visibility].label}`} selected={listIds.includes(l.id)} onPress={() => toggleList(l.id)} />
-              ))}
-            </View>
-          ) : (
-            <Text style={styles.hint}>Aún no tienes listas: de momento solo lo verás tú. Crea una lista para compartirlo.</Text>
-          )}
-          <View style={styles.audience}>
-            <Text style={styles.audienceTitle}>
-              {audience.icon} Lo verá: {audience.label}
-            </Text>
-            <Text style={[styles.hint, { marginBottom: 0 }]}>{audience.help}</Text>
-          </View>
 
           {editing ? (
             <>
@@ -324,12 +306,7 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.lg },
   images: { gap: space.sm, marginBottom: space.lg, paddingTop: space.xs },
   thumb: { width: 96, height: 96, borderRadius: radius.md },
-  audience: { backgroundColor: colors.panel, borderRadius: radius.md, padding: space.md, gap: 4, marginBottom: space.lg },
-  audienceTitle: { fontSize: 14, fontFamily: fonts.bold, color: colors.text },
   previewRow: { flexDirection: 'row', alignItems: 'center', gap: space.lg, marginBottom: space.lg },
-  cat: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.primary },
-  catSelected: { backgroundColor: colors.primary },
-  catText: { fontSize: 12, fontFamily: fonts.medium, color: colors.primary },
   remove: { position: 'absolute', top: -6, right: -6, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   removeText: { color: colors.white, fontSize: 12, fontWeight: '700' },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.sm },

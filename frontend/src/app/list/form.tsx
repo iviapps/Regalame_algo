@@ -5,7 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
-import { visibilityInfo } from '@/lib/format';
+import { esDateToIso, isoToEsDate, maskEsDate, visibilityInfo } from '@/lib/format';
 import type { ListVisibility } from '@/lib/types';
 import { Button, Chip, ErrorText, Field, Loading, Page } from '@/components/ui';
 import { colors, font, radius, space } from '@/theme';
@@ -34,7 +34,7 @@ export default function ListFormScreen() {
     setTitle(existing.title);
     setDescription(existing.description ?? '');
     setOccasion(existing.occasion ?? '');
-    setEventDate(existing.eventDate ?? '');
+    setEventDate(isoToEsDate(existing.eventDate));
     setVisibility(existing.visibility);
   }
 
@@ -43,14 +43,15 @@ export default function ListFormScreen() {
   const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: ['lists'] }), queryClient.invalidateQueries({ queryKey: ['wishes'] })]);
 
   const save = async () => {
-    if (eventDate && !/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) {
-      setErrors({ eventDate: ['Usa el formato AAAA-MM-DD, por ejemplo 2026-12-24.'] });
+    const isoDate = eventDate.trim() ? esDateToIso(eventDate) : null;
+    if (eventDate.trim() && !isoDate) {
+      setErrors({ eventDate: ['Escribe la fecha como día-mes-año, por ejemplo 24-12-2026.'] });
       return;
     }
     setBusy(true);
     setError(null);
     setErrors({});
-    const body = { title, description: description || null, occasion: occasion || null, eventDate: eventDate || null, visibility };
+    const body = { title, description: description || null, occasion: occasion || null, eventDate: isoDate, visibility };
     try {
       const saved = editing ? await api.lists.update(id!, body) : await api.lists.create(body);
       await refresh();
@@ -88,7 +89,16 @@ export default function ListFormScreen() {
           ))}
         </View>
 
-        <Field label="Fecha del evento" value={eventDate} onChangeText={setEventDate} error={errors.eventDate?.[0]} placeholder="2026-12-24" hint="Opcional" />
+        <Field
+          label="Fecha del evento"
+          value={eventDate}
+          onChangeText={(t) => setEventDate(maskEsDate(t))}
+          error={errors.eventDate?.[0]}
+          placeholder="DD-MM-AAAA"
+          keyboardType="number-pad"
+          maxLength={10}
+          hint="Opcional. Día-mes-año, por ejemplo 24-12-2026."
+        />
         <Field label="Descripción" value={description} onChangeText={setDescription} error={errors.description?.[0]} multiline placeholder="Algo que quieras contar a quien la vea" />
 
         <Text style={styles.label}>¿Quién puede verla?</Text>

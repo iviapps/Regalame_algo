@@ -5,6 +5,8 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { CategoryIcon } from '@/components/CategoryIcon';
+import { ListPicker } from '@/components/ListPicker';
+import type { Wish } from '@/lib/types';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { confirm } from '@/lib/confirm';
@@ -21,6 +23,8 @@ export default function WishDetailScreen() {
   const [page, setPage] = useState(0);
   // Avisos tras pulsar «Lo regalo yo»: reservado o ya no disponible.
   const [dialog, setDialog] = useState<'reserved' | 'taken' | null>(null);
+  // Hoja para cambiar en qué listas está (y por tanto quién lo ve).
+  const [moving, setMoving] = useState<string[] | null>(null);
 
   const { data: wish, isPending, error } = useQuery({ queryKey: ['wish', id], queryFn: () => api.wishes.get(id) });
   const isOwner = wish?.ownerId === user?.id;
@@ -50,6 +54,13 @@ export default function WishDetailScreen() {
         await refreshWish();
         setDialog('taken');
       }
+    },
+  });
+  const moveLists = useMutation({
+    mutationFn: ({ wish, listIds }: { wish: Wish; listIds: string[] }) => api.wishes.update(id, { ...wishToInput(wish), listIds }),
+    onSuccess: async () => {
+      await Promise.all([refreshWish(), queryClient.invalidateQueries({ queryKey: ['lists'] })]);
+      setMoving(null);
     },
   });
   const unreserve = useMutation({ mutationFn: () => api.wishes.unreserve(id), onSuccess: refreshWish });
@@ -212,8 +223,15 @@ export default function WishDetailScreen() {
                   ))}
                 </View>
               ) : null}
-              <Text style={font.small}>Para cambiarlo, edita el deseo y elige en qué listas está, o cambia quién ve cada lista.</Text>
+              <Button title="Cambiar quién lo ve" variant="secondary" size="sm" onPress={() => setMoving(wish.listIds)} style={{ alignSelf: 'flex-start' }} />
             </View>
+            <Dialog visible={moving !== null} emoji="🔒" title="¿En qué listas va?" text="Lo ve quien puede ver alguna de sus listas." onClose={() => setMoving(null)}>
+              <ScrollView style={{ maxHeight: 420 }} contentContainerStyle={{ paddingBottom: space.sm }}>
+                <ListPicker selected={moving ?? []} onChange={setMoving} />
+              </ScrollView>
+              <ErrorText message={moveLists.error?.message} />
+              <Button title="Guardar" onPress={() => moveLists.mutate({ wish, listIds: moving ?? [] })} loading={moveLists.isPending} />
+            </Dialog>
             <ErrorText message={remove.error?.message} />
             <Button title="Editar deseo" onPress={() => router.push({ pathname: '/wish/form', params: { id } })} />
             <Button
@@ -271,3 +289,20 @@ const styles = StyleSheet.create({
   audienceLabel: { fontSize: 17, fontWeight: '700', color: colors.text },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });
+
+/** Copia el deseo al formato de guardado (el servidor reemplaza el deseo entero). */
+function wishToInput(w: Wish) {
+  return {
+    title: w.title,
+    description: w.description,
+    notes: w.notes,
+    price: w.price,
+    currency: w.currency,
+    priority: w.priority,
+    status: w.status,
+    tags: w.tags,
+    links: w.links.map((l) => ({ url: l.url, store: l.store, price: l.price })),
+    imageUrls: w.images.map((i) => i.url),
+    category: w.category,
+  };
+}

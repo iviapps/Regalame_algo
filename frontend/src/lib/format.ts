@@ -53,3 +53,27 @@ export function wishAudience(listIds: string[], myLists: { id: string; title: st
       return { icon: '🔒', label: 'Solo tú', help: `Está en ${where}, pero es privada: nadie más lo ve.` };
   }
 }
+
+/** "2026-12-25" → "25-12-2026" (como se escribe en España). */
+export function isoToEsDate(iso: string | null | undefined): string {
+  const m = iso?.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : '';
+}
+
+/** "25-12-2026" o "25/12/2026" → "2026-12-25". Null si no es una fecha real. */
+export function esDateToIso(text: string): string | null {
+  const m = text.trim().match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
+  if (!m) return null;
+  const [d, mo, y] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const date = new Date(Date.UTC(y, mo - 1, d));
+  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d) return null;
+  return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+/** Pone los guiones mientras escribes: "25122026" → "25-12-2026". */
+export function maskEsDate(text: string): string {
+  const digits = text.replace(/\D/g, '').slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}-${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4)}`;
+}

@@ -4,7 +4,7 @@ import { Text } from '@/components/Text';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
-import { visibilityInfo } from '@/lib/format';
+import { isoToEsDate, visibilityInfo } from '@/lib/format';
 import { Avatar, Badge, Button, Empty, Fab, Loading, Page } from '@/components/ui';
 import { GiftsBar, GIFTS_BAR_SPACE } from '@/components/GiftsBar';
 import { WishFeed } from '@/components/WishFeed';
@@ -48,7 +48,7 @@ export default function ListDetailScreen() {
         <View style={styles.meta}>
           {list.isOwner ? <Badge label={`${vis.icon} ${vis.label}`} tone="gold" /> : null}
           {list.occasion ? <Badge label={`🎉 ${list.occasion}`} tone="gold" /> : null}
-          {list.eventDate ? <Badge label={`📅 ${new Date(list.eventDate).toLocaleDateString('es-ES')}`} tone="gold" /> : null}
+          {list.eventDate ? <Badge label={`📅 ${isoToEsDate(list.eventDate)}`} tone="gold" /> : null}
           <Badge label={`${list.wishCount} ${list.wishCount === 1 ? 'deseo' : 'deseos'}`} tone="gold" />
         </View>
       </View>
