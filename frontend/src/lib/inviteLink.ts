@@ -28,6 +28,18 @@ export const resetFromLink = () => capturedReset;
 /** Código traído por el enlace, si lo hay (solo web). */
 export const inviteFromLink = () => captured;
 
+/** Acepta el código solo o el enlace entero pegado (…#invite=CODIGO) y devuelve solo el código. */
+export function inviteCodeFromInput(text: string): string {
+  const t = text.trim();
+  const m = t.match(/[#?&]invite=([^&#\s]+)/);
+  if (!m) return t;
+  try {
+    return decodeURIComponent(m[1]);
+  } catch {
+    return m[1];
+  }
+}
+
 /** Dirección de la web para construir enlaces (en la APK no hay window.location). */
 export function webBaseUrl(): string | null {
   if (Platform.OS === 'web' && typeof window !== 'undefined') return window.location.origin;

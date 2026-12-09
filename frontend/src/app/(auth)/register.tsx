@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 're
 import { Text } from '@/components/Text';
 import { Link } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { forgetInviteInUrl, inviteFromLink } from '@/lib/inviteLink';
+import { forgetInviteInUrl, inviteCodeFromInput, inviteFromLink } from '@/lib/inviteLink';
 import { useAuth } from '@/lib/auth';
 import { api, ApiError } from '@/lib/api';
 import { Button, ErrorText, Field, Page } from '@/components/ui';
@@ -34,7 +34,7 @@ export default function RegisterScreen() {
     setError(null);
     setErrors({});
     try {
-      await signUp(form);
+      await signUp({ ...form, inviteCode: inviteCodeFromInput(form.inviteCode) });
     } catch (e) {
       if (e instanceof ApiError && Object.keys(e.fieldErrors).length) setErrors(e.fieldErrors);
       else setError((e as Error).message);
@@ -57,7 +57,7 @@ export default function RegisterScreen() {
           {fromLink && !errors.inviteCode && !linkProblem ? (
             <Text style={styles.invited}>💌 Te han invitado. Crea tu cuenta para entrar.</Text>
           ) : (
-            <Field label="Código de invitación" value={form.inviteCode} onChangeText={set('inviteCode')} error={errors.inviteCode?.[0]} autoCapitalize="none" autoCorrect={false} hint="Make A Wish es solo por invitación: pídele el enlace a quien te la recomendó." />
+            <Field label="Código de invitación" value={form.inviteCode} onChangeText={set('inviteCode')} error={errors.inviteCode?.[0]} autoCapitalize="none" autoCorrect={false} hint="Make A Wish es solo por invitación: pega aquí el enlace o el código que te enviaron." />
           )}
           <Field label="Tu nombre" value={form.displayName} onChangeText={set('displayName')} error={errors.displayName?.[0]} autoComplete="name" />
           <Field label="Usuario" value={form.username} onChangeText={set('username')} error={errors.username?.[0]} autoCapitalize="none" hint="Así te encontrarán tus amigos: @usuario" />
