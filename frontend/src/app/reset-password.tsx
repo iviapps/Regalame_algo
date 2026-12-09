@@ -60,7 +60,7 @@ export default function ResetPasswordScreen() {
           <AuthHero title="Nueva contraseña" subtitle={check?.username ? `Para @${check.username}` : 'Escribe la contraseña que quieras usar a partir de ahora.'} />
           {check && !check.valid ? (
             <View style={styles.problem}>
-              <Text style={{ color: colors.white }}>⏰ {check.message}</Text>
+              <Text style={{ color: colors.danger }}>⏰ {check.message}</Text>
             </View>
           ) : null}
           {!resetFromLink() ? (
@@ -77,7 +77,7 @@ export default function ResetPasswordScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, justifyContent: 'center', padding: space.xl, gap: space.xs },
+  container: { flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: 460, alignSelf: 'center', padding: space.xl, gap: space.xs },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl, gap: space.md },
   problem: { backgroundColor: colors.dangerSoft, borderRadius: radius.md, padding: space.md, marginBottom: space.md },
 });

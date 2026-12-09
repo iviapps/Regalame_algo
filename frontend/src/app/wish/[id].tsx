@@ -108,7 +108,7 @@ export default function WishDetailScreen() {
             </ScrollView>
           ) : (
             <View style={[styles.placeholder, { backgroundColor: colors.primary }]}>
-              <Icon name="gift-outline" size={80} color={colors.white} />
+              <Icon name="gift-outline" size={80} color={colors.primary} />
             </View>
           )}
           {wish.images.length > 1 ? (
@@ -250,13 +250,13 @@ export default function WishDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  imageBox: { borderRadius: radius.xl, overflow: 'hidden', backgroundColor: colors.panel },
+  imageBox: { borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.primarySoft },
   placeholder: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   dots: { position: 'absolute', bottom: space.md, alignSelf: 'center', flexDirection: 'row', gap: 6 },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.6)' },
   dotActive: { width: 20, backgroundColor: colors.white },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  price: { fontSize: 24, fontWeight: '700', color: colors.accent },
+  price: { fontSize: 24, fontWeight: '700', color: colors.primary },
   reservedBox: { backgroundColor: colors.goldSoft, borderRadius: radius.md, padding: space.lg, gap: 2 },
   reservedTitle: { fontSize: 16, fontWeight: '800', color: colors.gold },
   block: { backgroundColor: colors.panel, padding: space.lg, borderRadius: radius.lg, gap: space.xs, ...shadow },

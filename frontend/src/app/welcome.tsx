@@ -57,7 +57,7 @@ export default function WelcomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'space-between', padding: space.xl },
+  container: { flex: 1, justifyContent: 'space-between', width: '100%', maxWidth: 560, alignSelf: 'center', padding: space.xl },
   top: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg },
   center: { textAlign: 'center' },
   actions: { gap: space.md, paddingBottom: space.lg },

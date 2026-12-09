@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import type { PublicUser } from '@/lib/types';
-import { colors, font, fonts, radius, space } from '@/theme';
+import { colors, font, fonts, space } from '@/theme';
 import { Avatar } from './ui';
 
 /** Fila de persona: inicial, nombre y @usuario, con una acción opcional a la derecha. */
@@ -35,8 +35,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.md,
     padding: space.md,
-    borderRadius: radius.lg,
     backgroundColor: colors.card,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
   },
   name: { fontSize: 15, fontFamily: fonts.semibold, color: colors.cardText },
   handle: { fontSize: 12, fontFamily: fonts.regular, color: colors.cardMuted },

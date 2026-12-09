@@ -20,6 +20,6 @@ export function AuthHero({ title, subtitle }: { title: string; subtitle?: string
 
 const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: space.sm, marginBottom: space.xl },
-  halo: { width: 132, height: 132, borderRadius: 66, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center', marginBottom: space.md },
+  halo: { width: 132, height: 132, borderRadius: 66, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', marginBottom: space.md },
   logo: { width: 96, height: 96, borderRadius: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },
 });

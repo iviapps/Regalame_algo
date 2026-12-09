@@ -14,7 +14,7 @@
     "android": {
       "package": "app.makeawish",
       "adaptiveIcon": {
-        "backgroundColor": "#FFF5F5",
+        "backgroundColor": "#E91E63",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -27,8 +27,8 @@
       "favicon": "./assets/favicon.png",
       "name": "Make A Wish",
       "shortName": "Make A Wish",
-      "themeColor": "#C2185B",
-      "backgroundColor": "#FFF8F6"
+      "themeColor": "#E91E63",
+      "backgroundColor": "#FFFFFF"
     },
     "plugins": [
       "expo-router",

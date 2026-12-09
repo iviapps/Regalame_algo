@@ -77,7 +77,7 @@ export default function RegisterScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, justifyContent: 'center', padding: space.xl },
+  container: { flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: 460, alignSelf: 'center', padding: space.xl },
   expired: { backgroundColor: colors.dangerSoft, borderRadius: 12, padding: space.md, marginBottom: space.lg },
   expiredText: { color: colors.danger, fontWeight: '700' },
   invited: { color: colors.primary, fontWeight: '700', marginBottom: space.lg },

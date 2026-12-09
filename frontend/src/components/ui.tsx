@@ -1,13 +1,13 @@
 import { useState, type ComponentProps, type ReactNode } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, StyleSheet, TextInput, useWindowDimensions, View, type TextInputProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, font, fonts, radius, space, MAX_WIDTH } from '@/theme';
+import { colors, font, fonts, radius, space, MAX_WIDTH, WIDE } from '@/theme';
 import { Text } from './Text';
 import { EMOJI_ICON, Icon, type IconName } from './Icon';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
-/** Botón en píldora. El principal va en rosa suave (acción); el secundario, con borde blanco. */
+/** Botón en píldora, como en Lizt: relleno en rosa o con borde rosa. */
 export function Button({
   title,
   onPress,
@@ -58,12 +58,12 @@ export function Button({
 
 const buttonVariants: Record<Variant, { bg: string; fg: string; border: string }> = {
   primary: { bg: colors.accent, fg: colors.onAccent, border: colors.accent },
-  secondary: { bg: 'transparent', fg: colors.white, border: colors.white },
+  secondary: { bg: 'transparent', fg: colors.primary, border: colors.primary },
   ghost: { bg: 'transparent', fg: colors.accent, border: 'transparent' },
   danger: { bg: 'transparent', fg: colors.danger, border: colors.danger },
 };
 
-/** Campo blanco con etiqueta encima, como los formularios del kit. */
+/** Campo con etiqueta en negrita encima y borde gris claro, como en Lizt. */
 export function Field({ label, error, hint, style, onFocus, onBlur, ...props }: TextInputProps & { label: string; error?: string; hint?: string }) {
   const [focused, setFocused] = useState(false);
   return (
@@ -93,7 +93,7 @@ export function Field({ label, error, hint, style, onFocus, onBlur, ...props }: 
   );
 }
 
-/** Buscador blanco en píldora con lupa. */
+/** Buscador gris claro en píldora con lupa. */
 export function SearchBox({ inputRef, ...props }: TextInputProps & { inputRef?: ComponentProps<typeof TextInput>['ref'] }) {
   return (
     <View style={styles.searchBox}>
@@ -131,9 +131,9 @@ export function Badge({ label, tone = 'light' }: { label: string; tone?: BadgeTo
 }
 
 const badgeTones: Record<BadgeTone, { bg: string; fg: string }> = {
-  light: { bg: colors.accent, fg: colors.onAccent },
+  light: { bg: colors.primarySoft, fg: colors.primaryDark },
   primary: { bg: colors.primary, fg: colors.white },
-  dark: { bg: '#3A3A3D', fg: colors.white },
+  dark: { bg: 'rgba(36,36,36,0.78)', fg: colors.white },
   gold: { bg: colors.primary, fg: colors.white },
   success: { bg: colors.successSoft, fg: colors.success },
 };
@@ -147,47 +147,59 @@ export function Avatar({ name, size = 44, inverted }: { name: string; size?: num
   );
 }
 
-/** Contenedor de pantalla: centrado y con ancho máximo en PC, a pantalla completa en móvil. */
-export function Page({ children, style }: { children: ReactNode; style?: ViewStyle }) {
+/** true en pantallas anchas (PC/tablet en horizontal): menú lateral y rejillas de 2–3 columnas. */
+export function useWide() {
+  return useWindowDimensions().width >= WIDE;
+}
+
+/**
+ * Contenedor de pantalla. La cabecera (si hay) ocupa todo el ancho; el contenido se centra
+ * con un ancho máximo para que en PC no quede estirado.
+ */
+export function Page({ children, style, header }: { children: ReactNode; style?: ViewStyle; header?: ReactNode }) {
   return (
     <View style={styles.pageOuter}>
+      {header}
       <View style={[styles.page, style]}>{children}</View>
     </View>
   );
 }
 
-/** Cabecera de las pestañas: título en rosa fuerte, subtítulo pequeño y acciones a la derecha. */
+/** Barra superior de color con el título en blanco (la "AppBar" de Lizt) y acciones a la derecha. */
 export function ScreenHeader({ title, subtitle, right }: { title: string; subtitle?: string; right?: ReactNode }) {
   const insets = useSafeAreaInsets();
+  const wide = useWide();
   return (
-    <View style={[styles.screenHeader, { paddingTop: insets.top + space.lg }]}>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={font.display} numberOfLines={1}>
-          {title}
-        </Text>
-        {subtitle ? <Text style={font.small}>{subtitle}</Text> : null}
+    <View style={[styles.appBar, { paddingTop: insets.top + (wide ? space.xl : space.lg) }]}>
+      <View style={styles.appBarInner}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={[styles.appBarTitle, wide && { fontSize: 24 }]} numberOfLines={1}>
+            {title}
+          </Text>
+          {subtitle ? <Text style={styles.appBarSubtitle}>{subtitle}</Text> : null}
+        </View>
+        {right}
       </View>
-      {right}
     </View>
   );
 }
 
-/** Botón redondo con icono para cabeceras (buscar, avisos, perfil). */
+/** Icono blanco para la barra superior (buscar, favoritos, perfil). */
 export function HeaderIcon({ name, onPress, label }: { name: IconName; onPress: () => void; label: string }) {
   return (
     <Pressable onPress={onPress} accessibilityLabel={label} accessibilityRole="button" hitSlop={8} style={({ pressed }) => [styles.headerIcon, pressed && { opacity: 0.6 }]}>
-      <Icon name={name} size={22} color={colors.primary} />
+      <Icon name={name} size={22} color={colors.white} />
     </Pressable>
   );
 }
 
-/** Icono de línea dentro de un círculo rosa: ilustración de pantallas vacías y avisos. */
+/** Icono rosa dentro de un círculo rosa claro: ilustración de pantallas vacías y avisos. */
 export function Illustration({ emoji, size = 112, onColor }: { emoji: string; size?: number; onColor?: boolean }) {
   const icon = EMOJI_ICON[emoji];
   return (
     <View style={[styles.illustration, { width: size, height: size, borderRadius: size / 2 }, onColor && { backgroundColor: colors.white }]}>
       {icon ? (
-        <Icon name={icon} size={size * 0.46} color={onColor ? colors.primary : colors.white} />
+        <Icon name={icon} size={size * 0.46} color={colors.primary} />
       ) : (
         <Text style={{ fontSize: size * 0.44 }}>{emoji}</Text>
       )}
@@ -206,7 +218,7 @@ export function Empty({ emoji, title, text, action }: { emoji: string; title: st
   );
 }
 
-/** Aviso en hoja inferior rosa (deseo reservado, ya no disponible…), como el "cerrar sesión" del kit. */
+/** Aviso en hoja inferior blanca (deseo reservado, ya no disponible…). */
 export function Dialog({
   visible,
   emoji,
@@ -227,7 +239,7 @@ export function Dialog({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.overlay} onPress={onClose} accessibilityLabel="Cerrar">
         <Pressable style={[styles.dialog, { paddingBottom: insets.bottom + space.xl }]} onPress={() => {}}>
-          <Illustration emoji={emoji} size={72} onColor />
+          <Illustration emoji={emoji} size={72} />
           <Text style={[font.title, { textAlign: 'center' }]}>{title}</Text>
           {text ? <Text style={[font.body, { textAlign: 'center' }]}>{text}</Text> : null}
           <View style={{ alignSelf: 'stretch', gap: space.sm, marginTop: space.sm }}>{children}</View>
@@ -237,7 +249,7 @@ export function Dialog({
   );
 }
 
-/** Fila de menú del kit: icono blanco en círculo rosa, texto y flecha rosa. */
+/** Fila de ajustes: icono rosa en círculo claro, texto y flecha, separadas por una línea fina. */
 export function MenuRow({
   emoji,
   icon,
@@ -259,18 +271,18 @@ export function MenuRow({
   return (
     <Pressable testID={testID} accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.menuRow, pressed && { opacity: 0.7 }]}>
       <View style={styles.menuIcon}>
-        <Icon name={name} size={20} color={colors.white} />
+        <Icon name={name} size={20} color={danger ? colors.danger : colors.primary} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={styles.menuLabel}>{label}</Text>
+        <Text style={[styles.menuLabel, danger && { color: colors.danger }]}>{label}</Text>
         {hint ? <Text style={font.small}>{hint}</Text> : null}
       </View>
-      {danger ? null : <Icon name="chevron-forward" size={20} color={colors.primary} />}
+      {danger ? null : <Icon name="chevron-forward" size={20} color={colors.text} />}
     </Pressable>
   );
 }
 
-/** Agrupa filas de menú directamente sobre el fondo, como en el kit. */
+/** Agrupa filas de menú. */
 export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   return <View style={[styles.card, style]}>{children}</View>;
 }
@@ -283,7 +295,7 @@ export function ErrorText({ message }: { message?: string | null }) {
 export function Loading() {
   return (
     <View style={[styles.empty, { backgroundColor: colors.bg }]}>
-      <ActivityIndicator color={colors.accent} size="large" />
+      <ActivityIndicator color={colors.primary} size="large" />
     </View>
   );
 }
@@ -317,79 +329,89 @@ export function Fab({
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: 46,
+    minHeight: 44,
     paddingHorizontal: space.xl,
     borderRadius: radius.pill,
-    borderWidth: 1.5,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   buttonSmall: { minHeight: 34, paddingHorizontal: space.lg },
-  buttonText: { fontSize: 16, fontFamily: fonts.semibold },
+  buttonText: { fontSize: 15, fontFamily: fonts.semibold },
   buttonTextSmall: { fontSize: 13 },
-  field: { gap: 6, marginBottom: space.md },
-  fieldLabel: { fontSize: 14, fontFamily: fonts.medium, color: colors.accent },
+  field: { gap: 8, marginBottom: space.md },
+  fieldLabel: { fontSize: 14, fontFamily: fonts.bold, color: colors.text },
   input: {
-    minHeight: 46,
-    borderWidth: 2,
-    borderColor: colors.surface,
+    minHeight: 50,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
-    paddingHorizontal: space.lg,
+    paddingHorizontal: space.xl,
     paddingVertical: space.sm,
     fontSize: 15,
-    fontFamily: fonts.regular,
-    color: colors.cardText,
+    fontFamily: fonts.medium,
+    color: colors.text,
   },
   inputFocused: { borderColor: colors.primary },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
-    height: 42,
+    height: 44,
     borderRadius: radius.pill,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.input,
     paddingHorizontal: space.lg,
   },
-  searchInput: { flex: 1, height: '100%', fontSize: 14, fontFamily: fonts.regular, color: colors.cardText },
+  searchInput: { flex: 1, height: '100%', fontSize: 14, fontFamily: fonts.medium, color: colors.text },
   error: { color: colors.danger, fontSize: 13 },
   errorBox: { backgroundColor: colors.dangerSoft, padding: space.md, borderRadius: radius.md, marginBottom: space.md, overflow: 'hidden' },
   chip: {
     paddingHorizontal: 14,
-    paddingVertical: 5,
+    paddingVertical: 6,
     borderRadius: radius.pill,
     backgroundColor: colors.white,
     borderWidth: 1,
-    borderColor: colors.white,
+    borderColor: colors.primary,
   },
   chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: 12, fontFamily: fonts.medium, color: colors.cardText },
+  chipText: { fontSize: 12, fontFamily: fonts.medium, color: colors.primary },
   chipTextSelected: { color: colors.white, fontFamily: fonts.semibold },
   badge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: radius.pill, alignSelf: 'flex-start' },
   badgeText: { fontSize: 10, fontFamily: fonts.semibold },
   avatar: { backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: fonts.title, color: colors.white },
-  pageOuter: { flex: 1, backgroundColor: colors.bg, alignItems: 'center' },
-  page: { flex: 1, width: '100%', maxWidth: MAX_WIDTH },
-  screenHeader: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingBottom: space.md },
-  headerIcon: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
-  illustration: { backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontFamily: fonts.bold, color: colors.white },
+  pageOuter: { flex: 1, backgroundColor: colors.bg },
+  page: { flex: 1, width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' },
+  appBar: { backgroundColor: colors.primary, paddingBottom: space.md, paddingHorizontal: space.xl },
+  appBarInner: { flexDirection: 'row', alignItems: 'center', gap: space.md, width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' },
+  appBarTitle: { fontSize: 20, fontFamily: fonts.medium, color: colors.white },
+  appBarSubtitle: { fontSize: 12, fontFamily: fonts.regular, color: 'rgba(255,255,255,0.85)' },
+  headerIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  illustration: { backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xxl, gap: space.md },
   overlay: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'flex-end' },
   dialog: {
     width: '100%',
-    maxWidth: MAX_WIDTH,
-    backgroundColor: colors.primary,
+    maxWidth: 560,
+    backgroundColor: colors.white,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
     padding: space.xl,
     alignItems: 'center',
     gap: space.md,
   },
-  menuRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 10 },
-  menuIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  menuLabel: { fontSize: 15, fontFamily: fonts.medium, color: colors.white },
-  card: { gap: 2 },
+  menuRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    paddingVertical: space.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+  menuIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  menuLabel: { fontSize: 15, fontFamily: fonts.semibold, color: colors.text },
+  card: { gap: 0 },
   fab: {
     position: 'absolute',
     right: space.xl,
@@ -398,6 +420,11 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.accent,
+    backgroundColor: colors.primary,
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
   },
 });

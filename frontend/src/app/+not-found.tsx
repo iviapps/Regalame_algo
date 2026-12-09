@@ -24,6 +24,6 @@ export default function NotFoundScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl, gap: space.md },
   badge: { paddingHorizontal: space.xl, paddingVertical: space.md, borderRadius: 28, marginBottom: space.md },
-  code: { fontSize: 64, fontWeight: '900', color: colors.white, letterSpacing: 2 },
+  code: { fontSize: 64, fontWeight: '900', color: colors.primary, letterSpacing: 2 },
   center: { textAlign: 'center' },
 });

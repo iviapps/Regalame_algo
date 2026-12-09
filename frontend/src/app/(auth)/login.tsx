@@ -49,7 +49,7 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, justifyContent: 'center', padding: space.xl, gap: space.xs },
+  container: { flexGrow: 1, justifyContent: 'center', width: '100%', maxWidth: 460, alignSelf: 'center', padding: space.xl, gap: space.xs },
   forgot: { textAlign: 'center', marginTop: space.md, fontSize: 12, color: colors.muted },
   footer: { textAlign: 'center', marginTop: space.xl, color: colors.muted },
   link: { color: colors.primary, fontWeight: '700' },

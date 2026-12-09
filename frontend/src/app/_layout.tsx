@@ -11,21 +11,17 @@ import { Loading } from '@/components/ui';
 import { CoachMarks } from '@/components/CoachMarks';
 import { colors, fonts } from '@/theme';
 import { useFonts } from 'expo-font';
-import { LeagueSpartan_600SemiBold } from '@expo-google-fonts/league-spartan/600SemiBold';
-import { LeagueSpartan_700Bold } from '@expo-google-fonts/league-spartan/700Bold';
-import { Poppins_400Regular } from '@expo-google-fonts/poppins/400Regular';
-import { Poppins_500Medium } from '@expo-google-fonts/poppins/500Medium';
-import { Poppins_600SemiBold } from '@expo-google-fonts/poppins/600SemiBold';
-import { Poppins_700Bold } from '@expo-google-fonts/poppins/700Bold';
+import { Montserrat_400Regular } from '@expo-google-fonts/montserrat/400Regular';
+import { Montserrat_500Medium } from '@expo-google-fonts/montserrat/500Medium';
+import { Montserrat_600SemiBold } from '@expo-google-fonts/montserrat/600SemiBold';
+import { Montserrat_700Bold } from '@expo-google-fonts/montserrat/700Bold';
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    LeagueSpartan_600SemiBold,
-    LeagueSpartan_700Bold,
-    Poppins_400Regular,
-    Poppins_500Medium,
-    Poppins_600SemiBold,
-    Poppins_700Bold,
+    Montserrat_400Regular,
+    Montserrat_500Medium,
+    Montserrat_600SemiBold,
+    Montserrat_700Bold,
   });
   const [queryClient] = useState(
     () =>
@@ -67,9 +63,9 @@ function RootNavigator() {
     <View style={{ flex: 1 }}>
       <Stack
         screenOptions={{
-          headerTintColor: colors.accent,
-          headerTitleStyle: { color: colors.primary, fontFamily: fonts.title, fontSize: 20 },
-          headerStyle: { backgroundColor: colors.bg },
+          headerTintColor: colors.white,
+          headerTitleStyle: { color: colors.white, fontFamily: fonts.medium, fontSize: 19 },
+          headerStyle: { backgroundColor: colors.primary },
           headerShadowVisible: false,
           contentStyle: { backgroundColor: colors.bg },
           headerBackButtonDisplayMode: 'minimal',

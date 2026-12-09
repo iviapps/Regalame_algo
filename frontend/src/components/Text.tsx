@@ -1,7 +1,7 @@
 import { StyleSheet, Text as RNText, type TextProps } from 'react-native';
 import { colors, fonts } from '@/theme';
 
-/** Poppins según el grosor pedido (con fuentes propias, fontWeight no cambia de archivo en Android). */
+/** Montserrat según el grosor pedido (con fuentes propias, fontWeight no cambia de archivo en Android). */
 const BY_WEIGHT: Record<string, string> = {
   '100': fonts.regular,
   '200': fonts.regular,
@@ -16,7 +16,7 @@ const BY_WEIGHT: Record<string, string> = {
   '900': fonts.bold,
 };
 
-/** Text de React Native con Poppins por defecto: toda la app usa la tipografía del kit. */
+/** Text de React Native con Montserrat por defecto: toda la app usa la misma tipografía. */
 export function Text({ style, ...props }: TextProps) {
   const flat = StyleSheet.flatten(style) ?? {};
   const family = flat.fontFamily ?? BY_WEIGHT[String(flat.fontWeight ?? '400')] ?? fonts.regular;

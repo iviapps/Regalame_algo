@@ -19,22 +19,24 @@ export default function MyWishesScreen() {
   const firstName = user?.displayName.split(' ')[0] ?? '';
 
   return (
-    <Page>
+    <Page
+      header={
+        <ScreenHeader
+          title={`Hola, ${firstName}`}
+          subtitle="Esto es lo que te gustaría"
+          right={
+            <View style={{ flexDirection: 'row', gap: space.xs }}>
+              <HeaderIcon name="search-outline" label="Buscar amigos" onPress={() => router.push('/search')} />
+              <HeaderIcon name="star-outline" label="Favoritos" onPress={() => router.push('/favorites')} />
+            </View>
+          }
+        />
+      }
+    >
       <WishFeed
         query={filters}
         header={
-          <View>
-            <ScreenHeader
-              title={`Hola, ${firstName}`}
-              subtitle="Esto es lo que te gustaría"
-              right={
-                <View style={{ flexDirection: 'row', gap: space.xs }}>
-                  <HeaderIcon name="search" label="Buscar amigos" onPress={() => router.push('/search')} />
-                  <HeaderIcon name="star" label="Favoritos" onPress={() => router.push('/favorites')} />
-                  <HeaderIcon name="person" label="Perfil" onPress={() => router.push('/profile')} />
-                </View>
-              }
-            />
+          <View style={{ paddingTop: space.md }}>
             <WishFilters value={filters} onChange={setFilters} tags={tags} />
           </View>
         }

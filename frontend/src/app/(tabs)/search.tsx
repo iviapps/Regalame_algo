@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { Avatar, Empty, ErrorText, Page, ScreenHeader, SearchBox } from '@/components/ui';
 import { Icon } from '@/components/Icon';
-import { colors, fonts, radius, space, TAB_BAR_SPACE } from '@/theme';
+import { colors, fonts, space, TAB_BAR_SPACE } from '@/theme';
 import { useTourTarget } from '@/lib/tour';
 
 export default function SearchUsersScreen() {
@@ -25,15 +25,14 @@ export default function SearchUsersScreen() {
   });
 
   return (
-    <Page>
+    <Page header={<ScreenHeader title="Buscar amigos" subtitle="Encuentra a alguien y mira lo que le gustaría" />}>
       <FlatList
         data={term.length >= 2 ? data : []}
         keyExtractor={(u) => u.id}
         contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: TAB_BAR_SPACE, flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
-          <View style={{ marginBottom: space.md }}>
-            <ScreenHeader title="Buscar amigos" subtitle="Encuentra a alguien y mira lo que le gustaría" />
+          <View style={{ marginBottom: space.md, paddingTop: space.lg }}>
             <SearchBox
               inputRef={tourSearch}
               value={text}
@@ -51,7 +50,7 @@ export default function SearchUsersScreen() {
               <Text style={styles.name}>{item.displayName}</Text>
               <Text style={styles.handle}>@{item.username}</Text>
             </View>
-            <Icon name="chevron-forward" size={20} color={colors.primary} />
+            <Icon name="chevron-forward" size={20} color={colors.text} />
           </Pressable>
         )}
         ListEmptyComponent={
@@ -73,8 +72,8 @@ const styles = StyleSheet.create({
     gap: space.md,
     padding: space.md,
     backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    marginBottom: space.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
   },
   name: { fontSize: 15, fontFamily: fonts.semibold, color: colors.cardText },
   handle: { fontSize: 12, fontFamily: fonts.regular, color: colors.cardMuted },
