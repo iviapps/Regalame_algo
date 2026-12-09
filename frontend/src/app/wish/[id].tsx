@@ -11,7 +11,7 @@ import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { confirm } from '@/lib/confirm';
 import { formatPrice, priorityLabel, wishAudience, visibilityInfo } from '@/lib/format';
-import { Badge, Button, Chip, Dialog, Empty, ErrorText, Loading, Page } from '@/components/ui';
+import { Badge, Button, Chip, Dialog, Empty, ErrorText, Loading, Page, useWide } from '@/components/ui';
 import { colors, font, MAX_WIDTH, radius, shadow, space } from '@/theme';
 
 export default function WishDetailScreen() {
@@ -19,7 +19,9 @@ export default function WishDetailScreen() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const { width } = useWindowDimensions();
-  const imageWidth = Math.min(width, MAX_WIDTH) - space.lg * 2;
+  const wide = useWide();
+  // En PC la foto va en una columna a la izquierda con tamaño fijo; en móvil ocupa el ancho.
+  const imageWidth = wide ? 400 : Math.min(width, MAX_WIDTH) - space.lg * 2;
   const [page, setPage] = useState(0);
   // Avisos tras pulsar «Lo regalo yo»: reservado o ya no disponible.
   const [dialog, setDialog] = useState<'reserved' | 'taken' | null>(null);
@@ -87,7 +89,9 @@ export default function WishDetailScreen() {
   const price = formatPrice(wish.price, wish.currency);
   const lists = myLists.filter((l) => wish.listIds.includes(l.id));
   const audience = wishAudience(wish.listIds, myLists);
-  const imageHeight = imageWidth * 0.82;
+  const hasImages = wish.images.length > 0;
+  // Sin foto: un recuadro contenido con el icono de la categoría, no un bloque gigante.
+  const imageHeight = hasImages ? imageWidth * (wide ? 1 : 0.82) : wide ? 320 : 200;
 
   return (
     <Page>
@@ -97,14 +101,19 @@ export default function WishDetailScreen() {
           headerRight: isOwner
             ? () => (
                 <Pressable onPress={() => router.push({ pathname: '/wish/form', params: { id } })} hitSlop={10}>
-                  <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 16 }}>Editar</Text>
+                  <Text style={{ color: colors.white, fontWeight: '700', fontSize: 16 }}>Editar</Text>
                 </Pressable>
               )
             : undefined,
         }}
       />
-      <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl, gap: space.lg }}>
-        <View style={[styles.imageBox, { height: imageHeight }]}>
+      <ScrollView
+        contentContainerStyle={[
+          { padding: space.lg, paddingBottom: space.xxl, gap: space.lg },
+          wide && { flexDirection: 'row', alignItems: 'flex-start', padding: space.xxl, gap: space.xxl },
+        ]}
+      >
+        <View style={[styles.imageBox, { height: imageHeight }, wide && { width: imageWidth }]}>
           {wish.images.length > 0 ? (
             <ScrollView
               horizontal
@@ -119,7 +128,9 @@ export default function WishDetailScreen() {
               ))}
             </ScrollView>
           ) : (
-            <CategoryIcon category={wish.category} size={Math.min(imageHeight, 220)} rounded={false} style={{ width: imageWidth, height: Math.min(imageHeight, 320) }} />
+            <View style={styles.placeholder}>
+              <CategoryIcon category={wish.category} size={wide ? 150 : 110} />
+            </View>
           )}
           {wish.images.length > 1 ? (
             <View style={styles.dots}>
@@ -130,6 +141,7 @@ export default function WishDetailScreen() {
           ) : null}
         </View>
 
+        <View style={[{ gap: space.lg }, wide && { flex: 1 }]}>
         <View style={{ gap: space.sm }}>
           <View style={styles.badges}>
             <Badge label={priorityLabel[wish.priority]} tone="gold" />
@@ -244,6 +256,7 @@ export default function WishDetailScreen() {
             />
           </>
         ) : null}
+        </View>
       </ScrollView>
 
       <Dialog
