@@ -1,5 +1,7 @@
 # 🎁 Make A Wish
 
+[![CI](https://github.com/iviapps/Regalame_algo/actions/workflows/ci.yml/badge.svg)](https://github.com/iviapps/Regalame_algo/actions/workflows/ci.yml)
+
 Red social de listas de deseos: guarda lo que te gustaría (fotos, enlaces, precio, notas), organízalo en listas y decide quién puede verlas.
 
 | Pieza | Tecnología | Carpeta |
@@ -67,7 +69,7 @@ La API tiene que estar publicada en internet (con HTTPS) para que la app funcion
 backend/src/
   MakeAWish.Domain          Entidades y VisibilityPolicy (quién ve qué)
   MakeAWish.Application     Casos de uso, DTOs y validación
-  MakeAWish.Infrastructure  EF Core/PostgreSQL, almacenamiento S3, hash de contraseñas
+  MakeAWish.Infrastructure  EF Core/PostgreSQL, hash de contraseñas, lectura segura de enlaces
   MakeAWish.Api             Endpoints, JWT, CORS, rate limiting, errores
 ```
 
@@ -75,8 +77,12 @@ Endpoints principales (todos bajo `/api`, con `Authorization: Bearer` salvo `/au
 
 - `POST auth/register|login|refresh|logout`, `GET/PATCH me`
 - `GET wishes?listId&q&minPrice&maxPrice&priority&status&tags&sort&page&pageSize`
-- `GET|POST|PUT|DELETE wishes/{id}`, `POST wishes/{id}/images`, `GET wishes/tags`
+- `GET|POST|PUT|DELETE wishes/{id}`, `GET wishes/tags`, `POST wishes/link-preview`
+- `PUT|DELETE wishes/{id}/reservation`, `PUT|DELETE wishes/{id}/favorite`
 - `GET|POST|PUT|DELETE lists/{id}`, `POST|DELETE lists/{id}/wishes`, `PUT lists/{id}/order`
+- `GET|PUT lists/{id}/access` (visibilidad personalizada)
+- `GET|POST|DELETE friends…`, `GET|POST|PUT|DELETE circles…`, `PUT circles/{id}/members`
+- `GET|POST|DELETE invitations`
 - `GET users?q`, `GET users/{username}`, `GET users/{username}/lists`
 
 ## Hoja de ruta
@@ -86,3 +92,7 @@ Endpoints principales (todos bajo `/api`, con `Authorization: Bearer` salvo `/au
 - [x] Reservas ocultas ("Lo regalo yo") y favoritos
 - [x] Rellenar un deseo a partir de un enlace (OpenGraph)
 - [x] Tutorial con coach marks sobre la UI real
+- [x] Registro solo por invitación (enlaces personales de un solo uso)
+- [x] Recuperación de contraseña
+- [x] Categorías con icono y foto automática a partir del enlace
+- [x] CI en GitHub Actions: build y tests del backend, tipos y lint del frontend
